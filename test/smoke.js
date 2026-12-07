@@ -147,8 +147,12 @@ async function main() {
 
   console.log('Drag a stem from the palette into the Conclusion');
   await p.eval('document.querySelectorAll(".cat-btn")[6].click()');
+  await sleep(250); // let the flyout and fonts settle before reading positions
   const from = await p.eval('const r=document.querySelector("#stem-list .stem .block-face").getBoundingClientRect(); return [r.left+20, r.top+15]');
   const to = await p.eval('const z=document.querySelectorAll("#stacks .stack")[2].querySelector(".dropzone"); z.scrollIntoView({block:"center"}); const r=z.getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]');
+  await sleep(250);
+  const to2 = await p.eval('const r=document.querySelectorAll("#stacks .stack")[2].querySelector(".dropzone").getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]');
+  to[0] = to2[0]; to[1] = to2[1];
   const from2 = await p.eval('const r=document.querySelector("#stem-list .stem .block-face").getBoundingClientRect(); return [r.left+20, r.top+15]');
   await p.mouse('mouseMoved', from2[0], from2[1]);
   await p.mouse('mousePressed', from2[0], from2[1]);
