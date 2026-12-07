@@ -10,30 +10,41 @@
 <link rel="stylesheet" href="styles.css">
 <script src="strings.js" defer></script>
 <script src="stems.js" defer></script>
+<script src="backend.js" defer></script>
 <script src="app.js" defer></script>
 </head>
-<body>
+<body class="view-loading">
 <header class="topbar">
-  <div class="brand">
+  <a class="brand" href="#/" id="brand-link">
     <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
       <rect x="4" y="3" width="16" height="8" rx="3" fill="#1d5fc4"/>
       <rect x="4" y="12" width="24" height="8" rx="3" fill="#0b7568"/>
       <rect x="4" y="21" width="14" height="8" rx="3" fill="#f0a23c"/>
     </svg>
     <span class="brand-name" data-str="appName"></span>
-  </div>
-  <div class="title-field">
+  </a>
+  <a class="btn ghost nav-back editor-only" id="nav-back" href="#/" hidden><span class="btn-icon" data-icon="up"></span><span id="nav-back-label"></span></a>
+  <div class="title-field editor-only">
     <label for="title" class="title-label" data-str="titleLabel"></label>
     <input id="title" type="text" maxlength="120" autocomplete="off" data-str-placeholder="titlePlaceholder" data-focus="title">
   </div>
-  <div class="topbar-actions">
+  <div class="topbar-actions editor-only">
     <button type="button" class="btn outline" id="read-aloud" hidden><span class="btn-icon" data-icon="speaker"></span><span id="read-aloud-label" data-str="readAloud"></span></button>
     <button type="button" class="btn ghost" id="undo"><span class="btn-icon" data-icon="undo"></span><span class="btn-text" data-str="undo"></span></button>
     <button type="button" class="btn ghost" id="redo"><span class="btn-icon" data-icon="redo"></span><span class="btn-text" data-str="redo"></span></button>
     <button type="button" class="btn danger-outline" id="reset" data-str="reset"></button>
+    <button type="button" class="btn primary" id="submit" data-str="submit" hidden></button>
+    <button type="button" class="btn primary" id="return-essay" data-str="returnEssay" hidden></button>
+  </div>
+  <div class="account" id="account" hidden>
+    <span class="account-name" id="account-name"></span>
+    <button type="button" class="btn ghost small" id="sign-out" data-str="signOut"></button>
   </div>
 </header>
 
+<main id="screen" class="screen" tabindex="-1" hidden></main>
+
+<div id="editor" class="editor">
 <div class="statusbar">
   <p id="status" class="status"></p>
 </div>
@@ -94,8 +105,21 @@
       <h2 id="coach-heading" data-str="coachHeading"></h2>
       <p id="coach"></p>
     </section>
+    <section class="card assignment-card" id="assignment-card" aria-labelledby="assignment-title" hidden>
+      <p class="eyebrow" data-str="assignmentHeading"></p>
+      <h2 id="assignment-title"></h2>
+      <p class="muted" id="assignment-by"></p>
+      <p class="assignment-instructions" id="assignment-instructions"></p>
+      <ul id="requirements" class="checklist requirements"></ul>
+      <p id="assignment-status" class="assignment-status"></p>
+      <div id="teacher-note" class="teacher-note" hidden>
+        <p class="eyebrow" data-str="teacherNoteHeading"></p>
+        <p id="teacher-note-text"></p>
+      </div>
+    </section>
   </aside>
 </main>
+</div>
 
 <div id="menu" class="menu" role="menu" hidden></div>
 <div id="drop-line" class="drop-line" hidden></div>
@@ -109,6 +133,32 @@
     <div class="dialog-actions">
       <button type="button" class="btn danger" id="reset-confirm" data-str="resetConfirm"></button>
       <button type="button" class="btn primary" id="reset-cancel" data-str="resetCancel" autofocus></button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="submit-dialog" class="dialog" aria-labelledby="submit-title" aria-describedby="submit-desc">
+  <div class="dialog-inner">
+    <h2 id="submit-title" data-str="submitTitle"></h2>
+    <p id="submit-desc"></p>
+    <ul id="submit-issues" class="issues"></ul>
+    <div class="dialog-actions">
+      <button type="button" class="btn primary" id="submit-confirm" data-str="submitConfirm"></button>
+      <button type="button" class="btn outline" id="submit-cancel" data-str="resetCancel"></button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="return-dialog" class="dialog" aria-labelledby="return-title">
+  <div class="dialog-inner">
+    <h2 id="return-title" data-str="returnTitle"></h2>
+    <p data-str="returnBody"></p>
+    <label class="field"><span data-str="returnNoteLabel"></span>
+      <textarea id="return-note" rows="5" maxlength="2000" autocomplete="off"></textarea>
+    </label>
+    <div class="dialog-actions">
+      <button type="button" class="btn primary" id="return-confirm" data-str="returnConfirm"></button>
+      <button type="button" class="btn outline" id="return-cancel" data-str="cancel"></button>
     </div>
   </div>
 </dialog>

@@ -1,15 +1,23 @@
-// AWS Amplify Gen 3 app config. Deploy with `aws amplifygen3 deploy`.
+// AWS Amplify Gen 3: a static site (build.js -> dist/) plus a backend
+// (Postgres with row level security, and email/password sign-in).
+// Schema: migrations/*.sql. Deploy: aws amplifygen3 deploy [-e production].
 {
   "name": "wordblocks",
-  "deploy": {
-    // No dependencies to install: the build and tests use only Node's standard library.
-    "install": "true",
-    // Unit tests gate every deploy; build.js fails on any network or out-of-place storage use.
-    "build": "npm test && npm run build",
-    "output_directory": "dist"
-  },
   "env": {
     "preview": {},
     "production": {}
+  },
+  "deploy": {
+    "install": "npm ci",
+    // Unit tests gate every deploy. build.js fails on network calls outside
+    // src/backend.js and on browser storage outside src/storage.js.
+    "build": "npm test && npm run build",
+    "output_directory": "dist"
+  },
+  "backend": {
+    "auth": {
+      "appName": "Stem Blocks",
+      "emailAndPassword": { "enabled": true, "minPasswordLength": 8 }
+    }
   }
 }

@@ -39,8 +39,8 @@ function essay(title, paras) {
 const plain = (x) => JSON.parse(JSON.stringify(x));
 const text = (e) => compose.essayText(compose.model(e, catalog, 'essay title'));
 
-test('stem list: 6 categories, each with stems, unique ids, evidence has a source', () => {
-  assert.equal(catalog.categories.length, 6);
+test('stem list: 7 categories, each with stems, unique ids, evidence has a source', () => {
+  assert.equal(catalog.categories.length, 7);
   for (const c of catalog.categories) {
     const n = catalog.byCategory[c.id].length;
     assert.ok(n >= 1, `${c.id} has no stems`);
@@ -261,4 +261,58 @@ test('build check fails on network calls and on storage outside the storage modu
   assert.ok(check({ ...ok, 'styles.css': '@import url(https://fonts.example/x.css);' }).length);
   assert.ok(check({ ...ok, 'storage.js': ok['storage.js'].replace("ls.removeItem(KEY)", "ls.removeItem('other')") }).length);
   assert.ok(check({ ...ok, 'storage.js': ok['storage.js'] + '\nsessionStorage.x = 1;' }).length);
+});
+
+// ---------------------------------------------------------------- free writing and requirements
+test('free writing: blocks become editable text, undo brings the blocks back', () => {
+  const e = essay('Octopuses', [[['intro-didyouknow', { 'interesting fact': 'octopuses have three hearts' }]], [['ev-according', { 'your evidence': 'they have blue blood' }]], []]);
+  const m = compose.model(e, catalog, 'essay title');
+  const p0 = e.paragraphs[0];
+  const store = SB.createStore(e);
+  store.update((x) => ops.toFreeText(x, p0.id, compose.paragraphText(m.paragraphs[0]), compose.paragraphCats(p0, catalog)));
+  const free = store.essay.paragraphs[0];
+  assert.equal(free.mode, 'text');
+  assert.equal(free.text, 'Did you know that octopuses have three hearts?');
+  assert.deepEqual(plain(free.cats), ['intro']);
+  store.update((x) => ops.setParagraphText(x, p0.id, 'Octopuses have\nthree hearts.'));
+  assert.equal(store.essay.paragraphs[0].text, 'Octopuses have three hearts.', 'line breaks become spaces');
+  assert.match(text(store.essay), /^Octopuses\n\nOctopuses have three hearts\.\n\nAccording to \[source name\]/);
+  assert.equal(compose.checklist(store.essay, catalog).find((i) => i.id === 'intro').done, true, 'intro keeps its checklist credit');
+  store.undo(); store.undo();
+  assert.equal(store.essay.paragraphs[0].mode, undefined);
+  assert.equal(store.essay.paragraphs[0].blocks.length, 1);
+});
+
+test('free writing: leftover [placeholders] count as blanks; blocks cannot be added or moved into free text', () => {
+  const e = essay('T', [[['ev-according', { 'your evidence': 'x' }]], [['main-first', { 'main idea': 'y' }]], []]);
+  const m = compose.model(e, catalog, 't');
+  const conv = ops.toFreeText(e, 'p1', compose.paragraphText(m.paragraphs[0]), []);
+  assert.equal(compose.countBlanks(compose.model(conv, catalog, 't')), 1);
+  assert.equal(ops.addBlock(conv, 'p1', 'b99', catalog.byId['main-first']), conv);
+  const bodyBlock = conv.paragraphs[1].blocks[0].id;
+  assert.equal(ops.moveBlock(conv, bodyBlock, 'p1', 0), conv);
+  assert.equal(ops.moveBlockBy(conv, bodyBlock, -1), conv, 'Move up skips the free paragraph and stops at the top');
+});
+
+test('free writing: saved and restored through validate; bad free text is rejected', () => {
+  const e = ops.toFreeText(essay('T', [[], [], []]), 'p2', 'My own words.', ['main']);
+  const doc = SB.storage.toDoc(e, null);
+  const back = SB.storage.validate(plain(doc), catalog);
+  assert.equal(back.paragraphs[1].text, 'My own words.');
+  assert.equal(SB.storage.validate({ ...plain(doc), paragraphs: [{ id: 'p1', kind: 'intro', mode: 'text', text: 'x'.repeat(5000) }] }, catalog), null);
+  assert.equal(SB.storage.validate({ ...plain(doc), paragraphs: [{ id: 'p1', kind: 'intro', mode: 'text', text: 'x', cats: ['nope'] }] }, catalog), null);
+  assert.equal(SB.storage.validate({ ...plain(doc), paragraphs: [{ id: 'p1', kind: 'intro', mode: 'poem', blocks: [] }] }, catalog), null);
+});
+
+test('requirements: word and paragraph targets', () => {
+  const e = essay('T', [[['intro-didyouknow', { 'interesting fact': 'cats sleep a lot' }]], [], []]);
+  const m = compose.model(e, catalog, 't');
+  assert.deepEqual(plain(compose.requirements(m, null)), []);
+  const r = compose.requirements(m, { min_words: 10, max_words: 300, min_paragraphs: 3, max_paragraphs: null });
+  assert.deepEqual(plain(r), [
+    { id: 'words', count: 8, min: 10, max: 300, ok: false, state: 'under' },
+    { id: 'paragraphs', count: 1, min: 3, max: null, ok: false, state: 'under' }
+  ]);
+  assert.equal(compose.requirements(m, { max_words: 5 })[0].state, 'over');
+  assert.equal(compose.requirements(m, { min_words: 8, max_words: 8 })[0].ok, true);
 });

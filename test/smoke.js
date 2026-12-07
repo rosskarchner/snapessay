@@ -98,7 +98,7 @@ async function main() {
   await p.load(base);
   ok(errors().length === 0, 'no console errors or CSP violations on load' + (errors().length ? ': ' + JSON.stringify(errors()[0].params).slice(0, 300) : ''));
   ok(await p.eval('return document.querySelectorAll("#stacks .stack").length') === 3, 'three paragraph stacks on load');
-  ok(await p.eval('return document.querySelectorAll(".cat-btn").length') === 6, 'six categories');
+  ok(await p.eval('return document.querySelectorAll(".cat-btn").length') === 7, "seven categories");
   ok(await p.eval('return localStorage.length') === 0, 'nothing saved before the first change');
 
   console.log('Build an essay with the keyboard path (Add menu)');
@@ -146,7 +146,7 @@ async function main() {
   ok(await p.eval('return document.querySelectorAll("#stacks .stack").length') === 3, 'undo removes it');
 
   console.log('Drag a stem from the palette into the Conclusion');
-  await p.eval('document.querySelectorAll(".cat-btn")[5].click()');
+  await p.eval('document.querySelectorAll(".cat-btn")[6].click()');
   const from = await p.eval('const r=document.querySelector("#stem-list .stem .block-face").getBoundingClientRect(); return [r.left+20, r.top+15]');
   const to = await p.eval('const z=document.querySelectorAll("#stacks .stack")[2].querySelector(".dropzone"); z.scrollIntoView({block:"center"}); const r=z.getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]');
   const from2 = await p.eval('const r=document.querySelector("#stem-list .stem .block-face").getBoundingClientRect(); return [r.left+20, r.top+15]');
@@ -264,7 +264,7 @@ async function main() {
   console.log('Network and layout');
   const urls = [...new Set(requests())].filter((u) => !u.startsWith('blob:') && !u.startsWith('data:'));
   ok(urls.every((u) => u.startsWith(base)), 'every request is to the page\'s own host');
-  ok(urls.every((u) => /\/(index\.html|styles\.css|stems\.js|strings\.js|app\.js)?$/.test(u)), 'only the five app files were requested: ' + urls.map((u) => u.replace(base, '/')).join(' '));
+  ok(urls.every((u) => /\/(index\.html|styles\.css|stems\.js|strings\.js|backend\.js|app\.js)?$/.test(u)), 'only the six app files were requested: ' + urls.map((u) => u.replace(base, '/')).join(' '));
   await p.shot('desktop-1440', 1440, 1000);
   for (const w of [360, 700, 1024]) {
     await p.send('Emulation.setDeviceMetricsOverride', { width: w, height: 800, deviceScaleFactor: 1, mobile: w < 700 });

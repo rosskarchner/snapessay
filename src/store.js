@@ -9,6 +9,7 @@
   var MAX_PARAGRAPHS = 6;
   var MAX_SLOT = 120;
   var MAX_TITLE = 120;
+  var MAX_FREE_TEXT = 4000;
   var HISTORY = 50;
 
   function blankEssay() {
@@ -32,6 +33,13 @@
       .slice(0, max == null ? MAX_SLOT : max);
   }
 
+  // Free-writing text: one paragraph, so line breaks become spaces; capped length.
+  function cleanParagraph(s) {
+    return cleanText(String(s == null ? '' : s).replace(/[\r\n]+/g, ' '), MAX_FREE_TEXT);
+  }
+
+  function isFree(p) { return !!p && p.mode === 'text'; }
+
   function idNum(id) { var n = parseInt(String(id).slice(1), 10); return isNaN(n) ? 0 : n; }
 
   function maxId(essay) {
@@ -46,6 +54,7 @@
   function hasText(essay) {
     if (essay.title.trim()) return true;
     return essay.paragraphs.some(function (p) {
+      if (isFree(p)) return p.text.trim() !== '';
       return p.blocks.some(function (b) {
         return Object.keys(b.values).some(function (k) { return b.values[k].trim() !== ''; });
       });
@@ -74,6 +83,8 @@
   var ops = {
     blankEssay: blankEssay,
     cleanText: cleanText,
+    cleanParagraph: cleanParagraph,
+    isFree: isFree,
     hasText: hasText,
     find: find,
     maxId: maxId,
@@ -98,7 +109,7 @@
     // index null/undefined = append to the bottom of the stack
     addBlock: function (essay, paraId, blockId, stem, index) {
       var pi = essay.paragraphs.findIndex(function (p) { return p.id === paraId; });
-      if (pi < 0 || !stem) return essay;
+      if (pi < 0 || !stem || isFree(essay.paragraphs[pi])) return essay;
       var values = {};
       stem.slotOrder.forEach(function (k) { values[k] = ''; });
       var blocks = essay.paragraphs[pi].blocks.slice();
@@ -111,7 +122,7 @@
     moveBlock: function (essay, blockId, toParaId, toIndex) {
       var f = find(essay, blockId);
       var ti = essay.paragraphs.findIndex(function (p) { return p.id === toParaId; });
-      if (!f || ti < 0) return essay;
+      if (!f || ti < 0 || isFree(essay.paragraphs[ti])) return essay;
       var at = toIndex;
       if (ti === f.pi && f.bi < at) at -= 1;
       if (ti === f.pi && at === f.bi) return essay;
@@ -131,15 +142,18 @@
       var f = find(essay, blockId);
       if (!f) return essay;
       var p = essay.paragraphs[f.pi];
+      var ps = essay.paragraphs;
+      var i;
       if (delta < 0) {
         if (f.bi > 0) return ops.moveBlock(essay, blockId, p.id, f.bi - 1);
-        if (f.pi === 0) return essay;
-        var prev = essay.paragraphs[f.pi - 1];
-        return ops.moveBlock(essay, blockId, prev.id, prev.blocks.length);
+        for (i = f.pi - 1; i >= 0 && isFree(ps[i]); i--);
+        if (i < 0) return essay;
+        return ops.moveBlock(essay, blockId, ps[i].id, ps[i].blocks.length);
       }
       if (f.bi < p.blocks.length - 1) return ops.moveBlock(essay, blockId, p.id, f.bi + 2);
-      if (f.pi === essay.paragraphs.length - 1) return essay;
-      return ops.moveBlock(essay, blockId, essay.paragraphs[f.pi + 1].id, 0);
+      for (i = f.pi + 1; i < ps.length && isFree(ps[i]); i++);
+      if (i >= ps.length) return essay;
+      return ops.moveBlock(essay, blockId, ps[i].id, 0);
     },
 
     duplicateBlock: function (essay, blockId, newId) {
@@ -167,6 +181,27 @@
       if (index != null) at = Math.max(0, Math.min(index, ps.length));
       else for (var i = ps.length - 1; i >= 0; i--) if (ps[i].kind === 'conclusion') { at = i; break; }
       ps.splice(at, 0, { id: paraId, kind: 'body', blocks: [] });
+      return withParagraphs(essay, ps);
+    },
+
+    // Turn a paragraph's blocks into editable text. text is the composed paragraph
+    // (from compose.paragraphText); cats are the stem categories it used, so the
+    // checklist keeps their credit. Undo brings the blocks back.
+    toFreeText: function (essay, paraId, text, cats) {
+      var pi = essay.paragraphs.findIndex(function (p) { return p.id === paraId; });
+      if (pi < 0 || isFree(essay.paragraphs[pi])) return essay;
+      var ps = essay.paragraphs.slice();
+      ps[pi] = { id: ps[pi].id, kind: ps[pi].kind, mode: 'text', text: cleanParagraph(text), cats: (cats || []).slice(), blocks: [] };
+      return withParagraphs(essay, ps);
+    },
+
+    setParagraphText: function (essay, paraId, text) {
+      var pi = essay.paragraphs.findIndex(function (p) { return p.id === paraId; });
+      if (pi < 0 || !isFree(essay.paragraphs[pi])) return essay;
+      var v = cleanParagraph(text);
+      if (v === essay.paragraphs[pi].text) return essay;
+      var ps = essay.paragraphs.slice();
+      ps[pi] = Object.assign({}, ps[pi], { text: v });
       return withParagraphs(essay, ps);
     },
 
@@ -236,5 +271,5 @@
 
   SB.ops = ops;
   SB.createStore = createStore;
-  SB.LIMITS = { paragraphs: MAX_PARAGRAPHS, slot: MAX_SLOT, title: MAX_TITLE, history: HISTORY };
+  SB.LIMITS = { paragraphs: MAX_PARAGRAPHS, slot: MAX_SLOT, title: MAX_TITLE, freeText: MAX_FREE_TEXT, history: HISTORY };
 })(typeof window !== 'undefined' ? window : globalThis);

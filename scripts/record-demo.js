@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
-  Records the demo video: drives headless Chrome through the live app (or URL
-  given as the first argument), captures frames with captions and a visible
+  Records the demo video: drives headless Chrome through the live app's Try-it
+  editor (or the URL given as the first argument), captures frames with captions and a visible
   cursor, and encodes them with ffmpeg.
   Usage: node scripts/record-demo.js [url] [out.mp4]
   Needs Node 22+, Chrome (CHROME=/path/to/chrome) and ffmpeg.
@@ -12,7 +12,7 @@ const os = require('os');
 const path = require('path');
 const { spawn, execFileSync } = require('child_process');
 
-const URL_ = process.argv[2] || 'https://wordblocks.karchner.com/';
+const URL_ = process.argv[2] || 'https://wordblocks.karchner.com/#/try';
 const OUT = path.resolve(process.argv[3] || 'docs/demo.mp4');
 const CHROME = process.env.CHROME || 'google-chrome';
 const FRAMES = fs.mkdtempSync(path.join(process.env.FRAMES_DIR || os.tmpdir(), 'demo-frames-'));
@@ -168,7 +168,7 @@ async function main() {
 
   // 1. Title card
   await card([['Stem Blocks', 64, 800, 0], ['Sentence stems that snap together into an essay', 32, 500, 8],
-    ['For students in grades 6–8 · no accounts · no student data collected', 24, 400, 36], [new URL(URL_).host, 22, 600, 28]]);
+    ['For students in grades 6–8 · try it with no account; teachers can add assignments', 24, 400, 36], [new URL(URL_).host, 22, 600, 28]]);
   await demo('cursorShow(false)');
   await snap(4.5);
   await card(null);
@@ -206,7 +206,7 @@ async function main() {
 
   // 6. Conclusion
   await caption('…and wrap it up in the conclusion.');
-  await addStem(5, 0, 2, ['octopuses are smart in ways that are very different from people', 'they think with their whole bodies']);
+  await addStem(6, 0, 2, ['octopuses are smart in ways that are very different from people', 'they think with their whole bodies']);
   await snap(1);
 
   // 7. Preview
@@ -227,15 +227,17 @@ async function main() {
   // 9. Privacy proof
   const keys = await p.eval('return Object.keys(localStorage)');
   const cookies = await p.eval('return document.cookie');
-  const reqs = requestsAfterLoad.filter((u) => !/\/(index\.html|styles\.css|stems\.js|strings\.js|app\.js)?$/.test(new URL(u).pathname) || !u.startsWith(new URL(URL_).origin));
+  const own = (u) => u.startsWith(new URL(URL_).origin) && /\/(index\.html|styles\.css|stems\.js|strings\.js|app\.js|backend\.js|views\.js)?$/.test(new URL(u).pathname);
+  const reqs = requestsAfterLoad.filter((u) => !own(u) && !/\.backend\.amplify\.app\/(.*\/)?get-session/.test(u));
+  const sessionChecks = requestsAfterLoad.filter((u) => /\.backend\.amplify\.app\/(.*\/)?get-session/.test(u)).length;
   await caption('');
   await demo('cursorShow(false)');
-  await card([['What leaves the device?', 48, 800, 0],
-    [`Requests other than the app's own five files: ${reqs.length}`, 28, 500, 34],
+  await card([['In Try it, what leaves the device?', 48, 800, 0],
+    [`Requests other than the app's own files${sessionChecks ? ' and its sign-in check' : ''}: ${reqs.length}`, 28, 500, 34],
     [`Saved data: ${keys.length} key in this browser (${keys.join(', ')})`, 28, 500, 10],
-    [`Cookies: ${cookies ? cookies.split(';').length : 'none'} · Accounts: none · Analytics: none`, 28, 500, 10],
-    ['A Content-Security-Policy blocks outbound connections, and the build fails if code ever adds one.', 22, 400, 34],
-    ['No student data leaves the device, so there is nothing for a school to put through a privacy review.', 22, 400, 8]]);
+    [`Cookies: ${cookies ? cookies.split(';').length : 'none'} · Analytics: none`, 28, 500, 10],
+    ['The Content-Security-Policy allows one destination, the app\'s own backend, and the build fails if other code adds a network call.', 22, 400, 34],
+    ['Essays written with an account are stored in that backend, behind row level security.', 22, 400, 8]]);
   await snap(8);
   await card(null);
   await demo('cursorShow(true)');
@@ -257,7 +259,7 @@ async function main() {
   // 12. End card
   await caption('');
   await card([['Built on AWS Amplify Gen 3', 46, 800, 0],
-    ['Five static files, about 100 KB, deployed with aws amplifygen3 deploy', 26, 500, 24],
+    ['Static site + managed Postgres and sign-in, deployed with aws amplifygen3 deploy', 26, 500, 24],
     ['Every deploy runs the unit tests and a privacy build check that fails on any network call', 26, 500, 10],
     ['Custom domain + certificate set up automatically through Route 53', 26, 500, 10],
     ['Cost to run: free Basic plan + $0.50/month for the hosted zone', 26, 500, 10],

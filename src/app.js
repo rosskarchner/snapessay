@@ -1,6 +1,9 @@
 /*
-  App: renderer, input controller (pointer, touch, keyboard), exporter, and
-  wiring between the store and the storage module.
+  App: the essay editor. Renderer, input controller (pointer, touch, keyboard),
+  exporter, and wiring between the store and where the essay is saved:
+  this browser (storage.js, "Try it" mode) or the student's account
+  (a persist adapter from views.js, which calls backend.js).
+  views.js opens it with SB.editor.open({ essay, persist, ... }).
 */
 (function () {
   'use strict';
@@ -14,13 +17,23 @@
   const NS = 'http://www.w3.org/2000/svg';
 
   let store;
+  // Where the essay is saved:
+  //   { kind: 'local' }                                   this browser (storage.js)
+  //   { kind: 'cloud', save(essay) -> Promise<{ status: 'ok' | 'error' | 'locked', savedAt }> }
+  //   { kind: 'none' }                                    read-only views
+  let persist = { kind: 'local' };
   const session = {
     ui: { category: catalog.categories[0] && catalog.categories[0].id, dragging: null, sheetOpen: false },
-    storage: 'ok',      // 'ok' | 'off' | 'full'
+    storage: 'ok',      // 'ok' | 'off' | 'full' (local) | 'error' | 'locked' (cloud)
     savedAt: null,
+    saving: false,
     dirty: false,
     conflict: null,     // { kind, essay } while another tab's change waits for a choice
-    lastChecklist: null
+    lastChecklist: null,
+    readOnly: false,
+    allowFree: true,
+    assignment: null,   // { title, instructions, min_words, ... } when the essay is for an assignment
+    meta: null          // { status, teacherNote, studentName, teacherName, submittedAt }
   };
 
   // ------------------------------------------------------------------ helpers
@@ -64,6 +77,9 @@
     alert: '<path d="M11 6h2.5v8H11zm0 10h2.5v2.5H11z"/>',
     print: '<path d="M6 2h12v5H6zM3 8h18a1 1 0 011 1v8h-4v5H6v-5H2V9a1 1 0 011-1zm5.5 8v3.5h7V16z"/>',
     download: '<path d="M10.75 3h2.5v9l3.5-3.5 1.8 1.8L12 16.8l-6.55-6.5 1.8-1.8 3.5 3.5zM4 18.5h16V21H4z"/>',
+    pencil: '<path d="M14.6 4.2l5.2 5.2L9 20.2H3.8V15zm2-2a1.8 1.8 0 012.5 0l2.7 2.7a1.8 1.8 0 010 2.5l-.9.9-5.2-5.2z"/>',
+    pentagon: '<path d="M12 2.5l9.5 6.9-3.6 11.1H6.1L2.5 9.4z"/>',
+    lock: '<path d="M7 10V7a5 5 0 0110 0v3h1.5a1 1 0 011 1v10a1 1 0 01-1 1h-13a1 1 0 01-1-1V11a1 1 0 011-1zm2.5 0h5V7a2.5 2.5 0 00-5 0z"/>',
     speaker: '<path d="M3 9h4l5-4v14l-5-4H3zm12.5-1.5a6 6 0 010 9l-1.7-1.8a3.5 3.5 0 000-5.4zM17.9 4a10 10 0 010 16l-1.7-1.8a7.5 7.5 0 000-12.4z"/>'
   };
 
@@ -209,7 +225,7 @@
     const active = document.activeElement;
     const activeKey = active && active.dataset ? active.dataset.focus : null;
     const keys = focusKeys ? [].concat(focusKeys) : activeKey ? [activeKey] : [];
-    const sel = !focusKeys && active && active.tagName === 'INPUT' ? [active.selectionStart, active.selectionEnd] : null;
+    const sel = !focusKeys && active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA') ? [active.selectionStart, active.selectionEnd] : null;
     const essay = store.essay;
     const title = $('title');
     if (title.value !== essay.title) title.value = essay.title;
@@ -242,9 +258,17 @@
   function renderStack(p, pi, names, essay) {
     const name = names[pi];
     const hid = 'h-' + p.id;
+    const free = ops.isFree(p);
     const hat = h('div', { class: 'hat kind-' + p.kind }, [
       icon('flag', 'hat-flag'),
       h('h3', { id: hid, text: S.paragraphName(pi + 1, name) }),
+      free ? h('span', { class: 'hat-chip', text: S.freeChip }) : null,
+      !free && session.allowFree
+        ? h('button', {
+          type: 'button', class: 'icon-btn hat-free', 'aria-label': S.writeFreely(name), title: S.writeFreely(name),
+          'data-focus': p.id + ':free', onclick: () => writeFreely(p.id, name)
+        }, [icon('pencil')])
+        : null,
       essay.paragraphs.length > 1
         ? h('button', {
           type: 'button', class: 'icon-btn hat-remove', 'aria-label': S.removeParagraph(name), title: S.removeParagraph(name),
@@ -252,6 +276,17 @@
         }, [icon('x')])
         : null
     ]);
+    if (free) {
+      const ta = h('textarea', {
+        class: 'free-text', rows: '4', maxlength: String(SB.LIMITS.freeText), autocomplete: 'off',
+        'aria-labelledby': hid, 'aria-describedby': 'free-hint-' + p.id, placeholder: S.freePlaceholder,
+        'data-focus': p.id + ':text', 'data-para': p.id
+      });
+      ta.value = p.text;
+      return h('section', { class: 'stack is-free kind-' + p.kind, 'data-para': p.id, 'aria-labelledby': hid }, [
+        hat, h('div', { class: 'free-wrap' }, [ta]), h('p', { class: 'hint free-hint', id: 'free-hint-' + p.id, text: S.freeHint })
+      ]);
+    }
     const ol = h('ol', { class: 'blocks', 'aria-labelledby': hid });
     const last = essay.paragraphs.length - 1;
     p.blocks.forEach((b, bi) => {
@@ -329,8 +364,15 @@
     m.paragraphs.forEach((par, pi) => {
       if (!par.sentences.length) return;
       any = true;
-      const blocks = essay.paragraphs[pi].blocks.filter((b) => catalog.byId[b.stemId]);
       const pEl = h('p');
+      if (par.free) {
+        const span = h('span', { class: 'pv-sentence pv-free' });
+        addPieces(span, par.sentences[0]);
+        pEl.appendChild(span);
+        pv.appendChild(pEl);
+        return;
+      }
+      const blocks = essay.paragraphs[pi].blocks.filter((b) => catalog.byId[b.stemId]);
       par.sentences.forEach((s, si) => {
         if (si) pEl.appendChild(document.createTextNode(' '));
         const span = h('span', { class: 'pv-sentence cat-' + catalog.byId[blocks[si].stemId].category });
@@ -356,10 +398,44 @@
       ]));
     });
     const firstOpen = items.find((it) => !it.done);
-    $('coach').textContent = !firstOpen ? S.coachDone
+    const reqs = compose.requirements(m, session.assignment);
+    const firstReq = reqs.find((r) => !r.ok);
+    $('coach').textContent = !firstOpen ? (firstReq ? S.coachRequirement(firstReq) : S.coachDone)
       : firstOpen.needsSource ? S.coach.evidenceSource
       : (S.coach[firstOpen.id] || S.coachDone);
+    renderAssignment(reqs);
     announceChecklist(items);
+  }
+
+  // The assignment card: the teacher's instructions, word and paragraph targets,
+  // and where the essay stands (submitted, returned with a note).
+  function renderAssignment(reqs) {
+    const card = $('assignment-card');
+    const a = session.assignment;
+    card.hidden = !a;
+    if (!a) return;
+    $('assignment-title').textContent = a.title;
+    const by = session.meta && session.meta.teacherName;
+    $('assignment-by').textContent = by ? S.assignmentBy(by) : '';
+    $('assignment-instructions').textContent = a.instructions || '';
+    $('assignment-instructions').hidden = !a.instructions;
+    const ul = $('requirements');
+    ul.textContent = '';
+    reqs.forEach((r) => {
+      ul.appendChild(h('li', { class: 'check-item is-' + (r.ok ? 'done' : 'todo') + ' req-' + r.id }, [
+        h('span', { class: 'check-mark', 'aria-hidden': 'true' }, [r.ok ? icon('check') : null]),
+        h('span', { class: 'check-label', text: S.requirementLabel(r) }),
+        h('span', { class: 'sr-only', text: ', ' + (r.ok ? S.checkDone : S.checkNotDone) })
+      ]));
+    });
+    ul.hidden = !reqs.length;
+    const meta = session.meta || {};
+    const st = $('assignment-status');
+    st.textContent = meta.status ? S.essayStatus(meta.status, meta.submittedAt && formatTime(meta.submittedAt)) : '';
+    st.className = 'assignment-status status-' + (meta.status || 'draft');
+    const note = $('teacher-note');
+    note.hidden = !meta.teacherNote;
+    $('teacher-note-text').textContent = meta.teacherNote || '';
   }
 
   let checkTimer = null;
@@ -379,8 +455,8 @@
   }
 
   function renderToolbar() {
-    $('undo').disabled = !store.canUndo();
-    $('redo').disabled = !store.canRedo();
+    $('undo').disabled = session.readOnly || !store.canUndo();
+    $('redo').disabled = session.readOnly || !store.canRedo();
   }
 
   function formatTime(iso) {
@@ -393,11 +469,24 @@
   function renderStatus() {
     const el = $('status');
     el.textContent = '';
+    if (persist.kind === 'none' || session.storage === 'locked') {
+      el.classList.remove('is-warn');
+      el.appendChild(icon('lock'));
+      el.appendChild(document.createTextNode(' ' + (session.meta && session.meta.studentName && persist.kind === 'none'
+        ? S.statusViewing(session.meta.studentName) : S.statusLocked)));
+      return;
+    }
     const bad = session.storage !== 'ok';
     el.classList.toggle('is-warn', bad);
     if (bad) {
       el.appendChild(icon('alert'));
-      el.appendChild(document.createTextNode(S.statusNotSaved));
+      el.appendChild(document.createTextNode(persist.kind === 'cloud' ? S.statusCloudNotSaved : S.statusNotSaved));
+      return;
+    }
+    if (persist.kind === 'cloud') {
+      el.appendChild(h('strong', { text: S.statusCloudSaved }));
+      el.appendChild(document.createTextNode(' · ' + (session.saving ? S.statusSaving
+        : session.savedAt ? S.statusSavedAt(formatTime(session.savedAt)) : S.statusNotYet)));
       return;
     }
     el.appendChild(h('strong', { text: S.statusSaved }));
@@ -424,6 +513,7 @@
   }
 
   function apply(fn, opts) {
+    if (session.readOnly) return false;
     const changed = store.update(fn, opts && opts.coalesce ? { coalesce: opts.coalesce } : null);
     if (changed) afterChange(opts);
     return changed;
@@ -494,6 +584,28 @@
     if (store.redo()) { afterChange({}); announce(S.announceRedo); } else announce(S.announceNothingToRedo);
   }
 
+  // ------------------------------------------------------------------ free writing
+  function writeFreely(paraId, name) {
+    const essay = store.essay;
+    const pi = essay.paragraphs.findIndex((p) => p.id === paraId);
+    if (pi < 0) return;
+    const m = compose.model(essay, catalog, S.titleBlank);
+    const text = compose.paragraphText(m.paragraphs[pi]);
+    const cats = compose.paragraphCats(essay.paragraphs[pi], catalog);
+    if (apply((es) => ops.toFreeText(es, paraId, text, cats), { focus: paraId + ':text' })) announce(S.announceFreeText(name));
+  }
+
+  function onFreeTextInput(ta) {
+    const clean = ops.cleanParagraph(ta.value);
+    if (clean !== ta.value) {
+      const pos = Math.min(ta.selectionStart || 0, clean.length);
+      ta.value = clean;
+      ta.setSelectionRange(pos, pos);
+    }
+    const paraId = ta.dataset.para;
+    apply((e) => ops.setParagraphText(e, paraId, clean), { structural: false, coalesce: 'text:' + paraId });
+  }
+
   // ------------------------------------------------------------------ slots & title
   function onSlotInput(inp) {
     const clean = ops.cleanText(inp.value, SB.LIMITS.slot);
@@ -535,7 +647,10 @@
     menu.appendChild(h('p', { class: 'menu-title', 'aria-hidden': 'true', text: S.addToMenu }));
     const essay = store.essay;
     const names = paragraphNames(essay);
+    const targets = essay.paragraphs.filter((p) => !ops.isFree(p));
+    if (!targets.length) { announce(S.announceNoBlockParagraphs); return; }
     essay.paragraphs.forEach((p, i) => {
+      if (ops.isFree(p)) return;
       menu.appendChild(h('button', {
         type: 'button', role: 'menuitem', tabindex: '-1', class: 'menu-item kind-' + p.kind,
         text: S.paragraphName(i + 1, names[i]),
@@ -672,6 +787,7 @@
   function findDrop(x, y) {
     const stacks = document.querySelectorAll('#stacks .stack');
     for (const st of stacks) {
+      if (st.classList.contains('is-free')) continue;
       const sr = st.getBoundingClientRect();
       if (x < sr.left - SNAP || x > sr.right + SNAP) continue;
       const lis = Array.from(st.querySelectorAll('.blocks > li'));
@@ -761,7 +877,9 @@
   function saveNow() {
     clearTimeout(saveTimer);
     saveTimer = null;
-    if (!session.dirty || session.conflict) return;
+    if (!session.dirty || session.conflict || session.readOnly) return;
+    if (persist.kind === 'cloud') { cloudSave(); return; }
+    if (persist.kind !== 'local') return;
     const res = storage.save(store.essay);
     const before = session.storage;
     if (res.status === 'ok') {
@@ -775,7 +893,56 @@
     renderStatus();
   }
 
+  // One save at a time; edits made while it runs are saved right after it.
+  let inflight = null;
+  let saveAgain = false;
+  function cloudSave() {
+    if (inflight) { saveAgain = true; return inflight; }
+    const target = persist;
+    const essay = store.essay;
+    session.dirty = false;
+    session.saving = true;
+    renderStatus();
+    inflight = Promise.resolve(target.save(essay)).catch(() => ({ status: 'error' })).then((res) => {
+      inflight = null;
+      if (target !== persist) return;   // the editor moved on to another essay
+      session.saving = false;
+      const before = session.storage;
+      if (res.status === 'ok') {
+        session.storage = 'ok';
+        session.savedAt = res.savedAt || new Date().toISOString();
+      } else {
+        session.dirty = true;
+        session.storage = res.status === 'locked' ? 'locked' : 'error';
+        if (res.status === 'locked') setReadOnly(true);
+        else {
+          if (before === 'ok') announce(S.announceCloudSaveFailed);
+          clearTimeout(saveTimer);
+          saveTimer = setTimeout(saveNow, 5000);
+        }
+        saveAgain = false;
+      }
+      renderStatus();
+      if (saveAgain) { saveAgain = false; if (session.dirty) cloudSave(); }
+    });
+    return inflight;
+  }
+
+  // Save anything pending; resolves true when everything is saved.
+  async function flush() {
+    if (!store) return true;
+    if (persist.kind === 'cloud') {
+      clearTimeout(saveTimer);
+      if (inflight) await inflight;
+      if (session.dirty && !session.readOnly) await cloudSave();
+      return !session.dirty;
+    }
+    saveNow();
+    return !session.dirty;
+  }
+
   function onExternalChange(ev) {
+    if (persist.kind !== 'local') return;
     session.conflict = ev;
     clearTimeout(saveTimer);
     $('conflict-text').textContent = ev.kind === 'deleted' ? S.conflictDeleted : S.conflictChanged;
@@ -910,8 +1077,11 @@
     });
     $('title').addEventListener('blur', () => store.breakCoalesce());
     const stacks = $('stacks');
-    stacks.addEventListener('input', (e) => { if (e.target.classList.contains('slot')) onSlotInput(e.target); });
-    stacks.addEventListener('focusout', (e) => { if (e.target.classList.contains('slot')) store.breakCoalesce(); });
+    stacks.addEventListener('input', (e) => {
+      if (e.target.classList.contains('slot')) onSlotInput(e.target);
+      else if (e.target.classList.contains('free-text')) onFreeTextInput(e.target);
+    });
+    stacks.addEventListener('focusout', (e) => { if (e.target.matches('.slot, .free-text')) store.breakCoalesce(); });
     document.addEventListener('paste', (e) => { if (e.target.matches && e.target.matches('input.slot, #title')) onPaste(e); });
 
     $('undo').addEventListener('click', doUndo);
@@ -959,11 +1129,14 @@
       else if ((k === 'z' && e.shiftKey) || (k === 'y' && !e.metaKey)) { e.preventDefault(); doRedo(); }
     });
 
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); });
-    window.addEventListener('pagehide', saveNow);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && store) saveNow(); });
+    window.addEventListener('pagehide', () => { if (store) saveNow(); });
     window.addEventListener('beforeunload', (e) => {
+      if (!store || !document.body.classList.contains('view-editor')) return;
       saveNow();
-      const unsaved = session.storage !== 'ok' || (session.conflict && session.dirty);
+      const unsaved = persist.kind === 'cloud'
+        ? (session.dirty || session.saving)
+        : persist.kind === 'local' && (session.storage !== 'ok' || (session.conflict && session.dirty));
       if (unsaved && ops.hasText(store.essay)) { e.preventDefault(); e.returnValue = ''; }
     });
 
@@ -973,26 +1146,91 @@
     }
   }
 
-  function boot() {
-    applyStrings();
-    const loaded = storage.load(catalog);
-    let essay = ops.blankEssay();
-    if (loaded.status === 'ok') {
-      essay = loaded.essay;
-      session.savedAt = loaded.essay.savedAt;
-    } else if (loaded.status === 'invalid') {
-      $('notice-text').textContent = S.noticeInvalid;
-      $('notice').hidden = false;
-    } else if (loaded.status === 'off') {
-      session.storage = 'off';
+  // ------------------------------------------------------------------ opening an essay
+  function setReadOnly(on) {
+    session.readOnly = !!on;
+    document.body.classList.toggle('is-readonly', session.readOnly);
+    ['palette', 'stacks'].forEach((id) => { $(id).inert = session.readOnly; });
+    $('title').readOnly = session.readOnly;
+    if (session.readOnly) { closeMenu(false); cancelDrag(); }
+    renderToolbar();
+  }
+
+  let bound = false;
+  let watching = false;
+
+  // opts: { essay?, persist?, savedAt?, readOnly?, allowFree?, assignment?, meta? }
+  // With no essay and a local persist, opens the essay saved in this browser.
+  function open(opts) {
+    opts = opts || {};
+    if (!bound) { bind(); bound = true; }
+    clearTimeout(saveTimer);
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    persist = opts.persist || { kind: 'local' };
+    Object.assign(session, {
+      storage: 'ok', savedAt: opts.savedAt || null, saving: false, dirty: false, conflict: null, lastChecklist: null,
+      allowFree: opts.allowFree !== false, assignment: opts.assignment || null, meta: opts.meta || null
+    });
+    inflight = null;
+    saveAgain = false;
+    $('notice').hidden = true;
+    $('conflict').hidden = true;
+    let essay = opts.essay || ops.blankEssay();
+    if (!opts.essay && persist.kind === 'local') {
+      const loaded = storage.load(catalog);
+      if (loaded.status === 'ok') {
+        essay = loaded.essay;
+        session.savedAt = loaded.essay.savedAt;
+      } else if (loaded.status === 'invalid') {
+        $('notice-text').textContent = S.noticeInvalid;
+        $('notice').hidden = false;
+      } else if (loaded.status === 'off') {
+        session.storage = 'off';
+      }
+      if (!watching) { storage.watch(catalog, onExternalChange); watching = true; }
     }
-    store = SB.createStore(essay);
-    bind();
+    if (opts.notice) {
+      $('notice-text').textContent = opts.notice;
+      $('notice').hidden = false;
+    }
+    $('reset').hidden = persist.kind !== 'local';
+    document.body.classList.toggle('is-local', persist.kind === 'local');
+    if (store) store.reset(essay); else store = SB.createStore(essay);
+    setReadOnly(!!opts.readOnly || persist.kind === 'none' || (opts.meta && opts.meta.status === 'submitted'));
+    if (opts.meta && opts.meta.status === 'submitted' && persist.kind === 'cloud') session.storage = 'locked';
     renderPalette();
     renderAll();
-    storage.watch(catalog, onExternalChange);
     document.body.classList.add('is-ready');
   }
 
-  boot();
+  function stats() {
+    const essay = store.essay;
+    const m = compose.model(essay, catalog, S.titleBlank);
+    return {
+      title: essay.title,
+      doc: storage.toDoc(essay, null),
+      wordCount: compose.wordCount(m),
+      paragraphCount: compose.paragraphCount(m),
+      requirements: compose.requirements(m, session.assignment),
+      blanks: compose.countBlanks(m),
+      text: compose.essayText(m)
+    };
+  }
+
+  function setMeta(meta) {
+    session.meta = Object.assign({}, session.meta || {}, meta);
+    if (meta.status === 'submitted') { session.storage = 'locked'; setReadOnly(true); }
+    else if (meta.status && session.storage === 'locked' && persist.kind === 'cloud') { session.storage = 'ok'; setReadOnly(false); }
+    renderSide();
+    renderStatus();
+  }
+
+  SB.editor = {
+    catalog, open, flush, stats, setMeta, applyStrings,
+    get essay() { return store ? store.essay : null; },
+    validate: (doc) => storage.validate(doc, catalog),
+    blankEssay: ops.blankEssay,
+    blankDoc: () => storage.toDoc(ops.blankEssay(), null),
+    ui: { h, icon, announce, formatTime }
+  };
 })();

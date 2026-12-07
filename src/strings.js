@@ -4,6 +4,11 @@
   and keep everything on the left side the same. Words inside ${...} are
   filled in by the app.
 */
+function goalRange(min, max) {
+  if (min != null && max != null) return min === max ? `${min}` : `${min}–${max}`;
+  return min != null ? `at least ${min}` : `up to ${max}`;
+}
+
 var SB_STRINGS = {
   lang: "en",
   appName: "Stem Blocks",
@@ -121,5 +126,142 @@ var SB_STRINGS = {
   announceDownloaded: "Download started.",
   announceLoaded: "Loaded the other version.",
   announceKept: "Kept this version.",
-  announceCheck: (label, done) => `Checklist: ${label} ${done ? "done" : "not done"}.`
+  announceCheck: (label, done) => `Checklist: ${label} ${done ? "done" : "not done"}.`,
+
+  // Free writing
+  writeFreely: (name) => `Write ${name} in your own words`,
+  freeChip: "Your own words",
+  freePlaceholder: "Write this paragraph in your own words.",
+  freeHint: "Your blocks turned into text you can change any way you like. Undo turns it back into blocks.",
+  announceFreeText: (name) => `${name} is now text you can edit. Press Undo to go back to blocks.`,
+  announceNoBlockParagraphs: "Every paragraph is in your own words now. Add a paragraph to use blocks.",
+
+  // Saving to an account
+  statusCloudSaved: "Saved to your account",
+  statusSaving: "Saving…",
+  statusCloudNotSaved: "Not saved yet. Check your internet connection. We'll keep trying.",
+  statusLocked: "Submitted. Your teacher can see it now. You can edit again if your teacher sends it back.",
+  statusViewing: (name) => `Reading ${name}'s essay`,
+  announceCloudSaveFailed: "Not saved. Check your internet connection.",
+
+  // Assignment card and requirements
+  assignmentHeading: "Assignment",
+  assignmentBy: (name) => `From ${name}`,
+  teacherNoteHeading: "Note from your teacher",
+  requirementLabel: (r) => {
+    const unit = r.id === "words" ? "words" : "paragraphs";
+    const goal = r.min != null && r.max != null ? (r.min === r.max ? `${r.min}` : `${r.min} to ${r.max}`)
+      : r.min != null ? `at least ${r.min}` : `at most ${r.max}`;
+    return `${r.count} ${unit} (goal: ${goal})`;
+  },
+  coachRequirement: (r) => r.id === "words"
+    ? (r.state === "under" ? "Your essay is shorter than the goal. Add another piece of evidence or explain your evidence more." : "Your essay is longer than the goal. Look for sentences that say the same thing twice.")
+    : (r.state === "under" ? "Add another paragraph to reach the goal. Use the Add paragraph button between paragraphs." : "You have more paragraphs than the goal. Try combining two paragraphs about the same idea."),
+  essayStatus: (status, when) => status === "submitted" ? `Submitted${when ? " " + when : ""}.`
+    : status === "returned" ? "Sent back for revision. Make your changes, then submit again."
+    : "Draft. Submit it when you're done.",
+
+  // Submit and return
+  submit: "Submit",
+  submitTitle: "Submit this essay?",
+  submitReady: "Your teacher will see it. You can't change it after you submit unless your teacher sends it back.",
+  submitNotReady: "Your essay doesn't meet every goal yet:",
+  submitIssueBlanks: (n) => `${n} blank${n === 1 ? " is" : "s are"} still empty.`,
+  submitConfirm: "Submit essay",
+  announceSubmitted: "Essay submitted.",
+  returnEssay: "Send back for revision",
+  returnTitle: "Send this essay back?",
+  returnBody: "The student can edit it again and resubmit. Your note shows next to their essay.",
+  returnNoteLabel: "Note to the student (optional)",
+  returnConfirm: "Send back",
+  cancel: "Cancel",
+
+  // Accounts and screens
+  signOut: "Sign out",
+  signIn: "Sign in",
+  signUp: "Create account",
+  tryIt: "Try it without an account",
+  tagline: "Snap sentence starters together into an essay, then make it your own.",
+  welcomeTeacher: "Teachers: create an assignment, share its code, and see every student's essay as they write.",
+  welcomeStudent: "Students: join your class's assignment with the code your teacher gives you.",
+  welcomeTry: "Trying it out saves only in this browser. Nothing is sent anywhere.",
+  email: "Email",
+  password: "Password",
+  passwordHint: "At least 8 characters.",
+  yourName: "Your name (what your teacher will see)",
+  iAm: "I am a…",
+  roleStudent: "Student",
+  roleTeacher: "Teacher",
+  joinSignUp: "Create an account to join your teacher's assignment. Already have one? Sign in below.",
+  haveAccount: "Already have an account? Sign in",
+  needAccount: "New here? Create an account",
+  working: "Working…",
+  errors: {
+    INVALID_EMAIL_OR_PASSWORD: "That email and password don't match. Check them and try again.",
+    USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "There's already an account with that email. Sign in instead.",
+    PASSWORD_TOO_SHORT: "Use a password with at least 8 characters.",
+    network: "Can't reach the server. Check your internet connection and try again.",
+    no_such_code: "No assignment has that code. Check it with your teacher.",
+    not_returnable: "That essay can't be sent back right now.",
+    offline: "Sign-in isn't set up on this site. Use Try it instead.",
+    generic: "Something went wrong. Try again."
+  },
+  finishProfile: "One more step",
+  finishProfileBody: "Tell us who you are so we can show you the right page.",
+  continue: "Continue",
+
+  // Student home
+  myAssignments: "My assignments",
+  myPractice: "Practice essays",
+  joinHeading: "Join an assignment",
+  joinLabel: "Code from your teacher",
+  joinButton: "Join",
+  joined: (title) => `You joined "${title}".`,
+  noAssignmentsStudent: "No assignments yet. Ask your teacher for a code.",
+  noPractice: "No practice essays yet.",
+  newPractice: "New practice essay",
+  start: "Start writing",
+  continueWriting: "Keep writing",
+  view: "View",
+  untitled: "Untitled essay",
+  dueOn: (d) => `Due ${d}`,
+  goalWords: (min, max) => `${goalRange(min, max)} words`,
+  goalParagraphs: (min, max) => `${goalRange(min, max)} paragraphs`,
+  statusName: { draft: "Draft", submitted: "Submitted", returned: "Sent back", none: "Not started" },
+  deleteEssay: "Delete",
+  confirmDeleteEssay: "Delete this practice essay? You can't undo this.",
+
+  // Teacher home
+  teacherHome: "My assignments",
+  newAssignment: "New assignment",
+  editAssignment: "Edit assignment",
+  assignmentTitle: "Title",
+  assignmentInstructions: "Instructions for students",
+  wordGoal: "Word count goal",
+  paragraphGoal: "Paragraph goal",
+  minLabel: "At least",
+  maxLabel: "At most",
+  allowFree: "Let students turn blocks into their own words",
+  dueDate: "Due date (optional)",
+  save: "Save",
+  create: "Create assignment",
+  noAssignmentsTeacher: "No assignments yet. Create one, then share its code with your class.",
+  joinCodeIs: "Join code",
+  shareLink: "Link for students",
+  copyLink: "Copy link",
+  linkCopied: "Link copied.",
+  studentsCount: (n) => `${n} student${n === 1 ? "" : "s"}`,
+  roster: "Students",
+  rosterEmpty: "No students yet. Share the code so they can join.",
+  rosterCols: ["Student", "Status", "Words", "Paragraphs", "Last change", ""],
+  meetsGoals: "Meets goals",
+  missesGoals: "Misses a goal",
+  deleteAssignment: "Delete assignment",
+  confirmDeleteAssignment: "Delete this assignment? Students' essays stay in their accounts, but you won't see them anymore.",
+  backToAssignments: "My assignments",
+  backToAssignment: "Back to assignment",
+  backToHome: "My essays",
+  defaultsNote: "Suggested from 11,000 middle school essays: about 300 words in 5 paragraphs (250 for grade 6, 350 for grade 8).",
+  notFound: "That page doesn't exist, or you don't have access to it.",
+  loading: "Loading…"
 };

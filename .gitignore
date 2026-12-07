@@ -3,3 +3,5 @@ dist/
 .amplify/
 .secrets/
 .env*
+
+/amplify.local.json

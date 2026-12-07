@@ -1,8 +1,16 @@
 #!/usr/bin/env node
 /*
   Build: checks the source, then writes the static site to dist/.
-  The build FAILS if any shipped file makes a network call, or if any file other
-  than src/storage.js uses browser storage (or storage.js uses another key).
+  The build FAILS if any hand-written file other than src/backend.js makes a
+  network call, or if any file other than src/storage.js uses browser storage
+  (or storage.js uses another key).
+
+  src/backend.js is bundled with the Amplify Gen 3 client SDK (esbuild). The
+  backend URL and publishable key come from AMPLIFY_BACKEND_URL and
+  AMPLIFY_BACKEND_PUBLISHABLE_KEY, which Amplify sets for every build and
+  `aws amplifygen3 local run` sets for the dev server. The page's
+  Content-Security-Policy then allows connections to that one origin only.
+  Without them the app builds in "Try it" mode: no sign-in, connect-src 'none'.
 */
 'use strict';
 const fs = require('fs');
@@ -11,11 +19,12 @@ const path = require('path');
 const ROOT = __dirname;
 const SRC = path.join(ROOT, 'src');
 const DIST = path.join(ROOT, 'dist');
-const MODULES = ['storage.js', 'store.js', 'compose.js', 'app.js']; // concatenated into dist/app.js
+const MODULES = ['storage.js', 'store.js', 'compose.js', 'app.js', 'views.js']; // concatenated into dist/app.js
+const BACKEND_MODULE = 'backend.js'; // bundled with the SDK into dist/backend.js; the only network code
 const COPY = ['index.html', 'styles.css', 'stems.js', 'strings.js'];
 const STORAGE_MODULE = 'storage.js';
 const KEY = 'stemblocks:v1';
-const MAX_BYTES = 150 * 1024;
+const MAX_BYTES = 400 * 1024;
 
 const NETWORK = [
   [/\bfetch\s*\(/, 'fetch()'],
@@ -60,6 +69,7 @@ function check(files) {
     for (const [re, label, only] of NETWORK) {
       if (only && !only.includes(ext)) continue;
       if (ext === '.html' && label === 'assigning a URL property') continue;
+      if (name === BACKEND_MODULE && label === 'dynamic/module import') continue; // it imports the SDK
       const m = code.match(re);
       if (m) errors.push(`${name}: network use not allowed (${label}): "${m[0].trim()}"`);
     }
@@ -87,8 +97,35 @@ function check(files) {
 
 function readSources() {
   const files = {};
-  for (const f of [...MODULES, ...COPY]) files[f] = fs.readFileSync(path.join(SRC, f), 'utf8');
+  for (const f of [...MODULES, BACKEND_MODULE, ...COPY]) files[f] = fs.readFileSync(path.join(SRC, f), 'utf8');
   return files;
+}
+
+// The backend origin from AMPLIFY_BACKEND_URL, or '' when there is none.
+function backendConfig(env) {
+  const raw = (env.AMPLIFY_BACKEND_URL || '').trim().replace(/\/+$/, '');
+  if (!raw) return { url: '', key: '', origin: '' };
+  const u = new URL(raw);
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname);
+  if (u.protocol !== 'https:' && !(local && u.protocol === 'http:')) throw new Error('AMPLIFY_BACKEND_URL must be https: ' + raw);
+  return { url: raw, key: (env.AMPLIFY_BACKEND_PUBLISHABLE_KEY || '').trim(), origin: u.origin };
+}
+
+function withConnectSrc(html, origin) {
+  const csp = "connect-src 'none'";
+  if (!html.includes(csp)) throw new Error('index.html CSP must contain "' + csp + '"');
+  return origin ? html.replace(csp, 'connect-src ' + origin) : html;
+}
+
+function bundleBackend(cfg) {
+  const esbuild = require('esbuild');
+  const r = esbuild.buildSync({
+    entryPoints: [path.join(SRC, BACKEND_MODULE)],
+    bundle: true, minify: true, format: 'iife', target: ['es2020'], platform: 'browser',
+    legalComments: 'none', write: false,
+    define: { __BACKEND_URL__: JSON.stringify(cfg.url), __BACKEND_KEY__: JSON.stringify(cfg.key) }
+  });
+  return '/* Stem Blocks backend client: src/backend.js + @aws-amplifygen3/backend-client-js (Apache-2.0). */\n' + r.outputFiles[0].text;
 }
 
 function build() {
@@ -100,17 +137,20 @@ function build() {
   }
   fs.rmSync(DIST, { recursive: true, force: true });
   fs.mkdirSync(DIST);
+  const cfg = backendConfig(process.env);
   const bundle = '/* Stem Blocks: built from src/' + MODULES.join(', src/') + '. Edit the sources, then run `npm run build`. */\n' +
     MODULES.map((m) => `/* ---- ${m} ---- */\n${files[m]}`).join('\n');
   fs.writeFileSync(path.join(DIST, 'app.js'), bundle);
-  for (const f of COPY) fs.writeFileSync(path.join(DIST, f), files[f]);
+  fs.writeFileSync(path.join(DIST, 'backend.js'), bundleBackend(cfg));
+  for (const f of COPY) fs.writeFileSync(path.join(DIST, f), f === 'index.html' ? withConnectSrc(files[f], cfg.origin) : files[f]);
   const sizes = fs.readdirSync(DIST).map((f) => [f, fs.statSync(path.join(DIST, f)).size]);
   const total = sizes.reduce((a, [, s]) => a + s, 0);
   sizes.forEach(([f, s]) => console.log(`  ${f.padEnd(12)} ${(s / 1024).toFixed(1).padStart(6)} KB`));
   console.log(`  ${'total'.padEnd(12)} ${(total / 1024).toFixed(1).padStart(6)} KB (limit ${MAX_BYTES / 1024} KB)`);
   if (total > MAX_BYTES) { console.error('Build FAILED: over the size limit.'); process.exit(1); }
-  console.log('Build check passed: no network calls; storage only in src/storage.js under "' + KEY + '".');
+  console.log('Build check passed: network only in src/' + BACKEND_MODULE + '; storage only in src/storage.js under "' + KEY + '".');
+  console.log(cfg.origin ? 'Backend: ' + cfg.origin + ' (sign-in on; CSP connect-src allows only this origin)' : 'Backend: none (Try-it mode only; CSP connect-src \'none\')');
 }
 
-module.exports = { check, stripComments };
+module.exports = { check, stripComments, backendConfig, withConnectSrc };
 if (require.main === module) build();

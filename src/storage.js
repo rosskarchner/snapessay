@@ -9,7 +9,7 @@
 
   var KEY = 'stemblocks:v1';
   var VERSION = 1;
-  var LIMITS = { slot: 120, title: 120, paragraphs: 6, blocksPerParagraph: 100, rawChars: 300000 };
+  var LIMITS = { slot: 120, title: 120, paragraphs: 6, blocksPerParagraph: 100, freeText: 4000, rawChars: 300000 };
   var KINDS = { intro: true, body: true, conclusion: true };
   var lastWritten = null;
   var has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
@@ -33,6 +33,16 @@
       var p = ps[i];
       if (!isObj(p) || typeof p.id !== 'string' || !/^p\d{1,9}$/.test(p.id) || seen[p.id]) return null;
       if (typeof p.kind !== 'string' || !has(KINDS, p.kind)) return null;
+      if (p.mode === 'text') {
+        // A paragraph the student switched to free writing.
+        if (typeof p.text !== 'string' || p.text.length > LIMITS.freeText || /[\r\n]/.test(p.text)) return null;
+        var cats = Array.isArray(p.cats) ? p.cats : [];
+        if (cats.length > 20 || !cats.every(function (c) { return typeof c === 'string' && catalog.catById && has(catalog.catById, c); })) return null;
+        seen[p.id] = true;
+        paragraphs.push({ id: p.id, kind: p.kind, mode: 'text', text: p.text, cats: cats.slice(), blocks: [] });
+        continue;
+      }
+      if (p.mode != null) return null;
       if (!Array.isArray(p.blocks) || p.blocks.length > LIMITS.blocksPerParagraph) return null;
       seen[p.id] = true;
       var blocks = [];
@@ -77,19 +87,23 @@
     return essay ? { status: 'ok', essay: essay } : { status: 'invalid' };
   }
 
-  function serialize(essay, savedAt) {
-    return JSON.stringify({
+  // The essay as a plain object: the saved format here, and the "doc" column on the server.
+  function toDoc(essay, savedAt) {
+    return {
       version: VERSION,
-      savedAt: savedAt,
+      savedAt: savedAt == null ? null : savedAt,
       title: essay.title,
       paragraphs: essay.paragraphs.map(function (p) {
+        if (p.mode === 'text') return { id: p.id, kind: p.kind, mode: 'text', text: p.text, cats: (p.cats || []).slice() };
         return {
           id: p.id, kind: p.kind,
           blocks: p.blocks.map(function (b) { return { id: b.id, stemId: b.stemId, values: b.values }; })
         };
       })
-    });
+    };
   }
+
+  function serialize(essay, savedAt) { return JSON.stringify(toDoc(essay, savedAt)); }
 
   function isQuota(e) {
     return !!e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
@@ -135,5 +149,5 @@
     });
   }
 
-  SB.storage = { KEY: KEY, LIMITS: LIMITS, load: load, save: save, clear: clear, watch: watch, validate: validate };
+  SB.storage = { KEY: KEY, LIMITS: LIMITS, load: load, save: save, clear: clear, watch: watch, validate: validate, toDoc: toDoc };
 })(typeof window !== 'undefined' ? window : globalThis);

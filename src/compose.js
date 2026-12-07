@@ -95,12 +95,32 @@
 
   function piecesText(pieces) { return pieces.map(function (p) { return p.text; }).join(''); }
 
+  // Free text as pieces; "[source name]"-style placeholders left over from the
+  // blocks show and count as blanks.
+  function freePieces(text) {
+    var out = [];
+    var re = /\[[^\[\]]{1,60}\]/g;
+    var last = 0;
+    var m;
+    while ((m = re.exec(text))) {
+      if (m.index > last) out.push({ kind: 'value', text: text.slice(last, m.index) });
+      out.push({ kind: 'blank', text: m[0] });
+      last = re.lastIndex;
+    }
+    if (last < text.length) out.push({ kind: 'value', text: text.slice(last) });
+    return out;
+  }
+
   // The whole essay as display-ready pieces.
   function model(essay, catalog, titleBlankLabel) {
     var t = essay.title.replace(/\s+/g, ' ').trim();
     return {
       title: t ? { kind: 'value', text: t } : { kind: 'blank', text: '[' + (titleBlankLabel || 'essay title') + ']' },
       paragraphs: essay.paragraphs.map(function (p) {
+        if (p.mode === 'text') {
+          var t = p.text.replace(/\s+/g, ' ').trim();
+          return { id: p.id, kind: p.kind, free: true, sentences: t ? [freePieces(t)] : [] };
+        }
         return {
           id: p.id,
           kind: p.kind,
@@ -146,6 +166,10 @@
     var done = Object.create(null);
     var needsSource = false;
     essay.paragraphs.forEach(function (p) {
+      if (p.mode === 'text') {
+        if (p.text.trim()) (p.cats || []).forEach(function (c) { done[c] = true; });
+        return;
+      }
       p.blocks.forEach(function (b) {
         var stem = catalog.byId[b.stemId];
         if (!stem || !stem.slotOrder.length) return;
@@ -166,6 +190,38 @@
       });
   }
 
+  // Paragraphs that have any writing in them.
+  function paragraphCount(m) {
+    return m.paragraphs.filter(function (p) { return p.sentences.length > 0; }).length;
+  }
+
+  // Stem categories used in a paragraph (kept when it turns into free text).
+  function paragraphCats(paragraph, catalog) {
+    if (paragraph.mode === 'text') return (paragraph.cats || []).slice();
+    var seen = [];
+    paragraph.blocks.forEach(function (b) {
+      var st = catalog.byId[b.stemId];
+      if (st && seen.indexOf(st.category) < 0) seen.push(st.category);
+    });
+    return seen;
+  }
+
+  // A teacher's word and paragraph targets -> one item each:
+  // { id: 'words' | 'paragraphs', count, min, max, ok, state: 'under' | 'over' | 'ok' }.
+  function requirements(m, req) {
+    var items = [];
+    function item(id, count, min, max) {
+      if (min == null && max == null) return;
+      var state = min != null && count < min ? 'under' : max != null && count > max ? 'over' : 'ok';
+      items.push({ id: id, count: count, min: min == null ? null : min, max: max == null ? null : max, ok: state === 'ok', state: state });
+    }
+    if (req) {
+      item('words', wordCount(m), req.min_words, req.max_words);
+      item('paragraphs', paragraphCount(m), req.min_paragraphs, req.max_paragraphs);
+    }
+    return items;
+  }
+
   SB.catalog = { build: buildCatalog, parseStem: parseStem };
   SB.compose = {
     sentence: sentence,
@@ -176,6 +232,9 @@
     essayText: essayText,
     countBlanks: countBlanks,
     wordCount: wordCount,
+    paragraphCount: paragraphCount,
+    paragraphCats: paragraphCats,
+    requirements: requirements,
     checklist: checklist
   };
 })(typeof window !== 'undefined' ? window : globalThis);

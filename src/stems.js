@@ -30,6 +30,8 @@ var STEM_CATEGORIES = [
     about: "Tell your reader why the evidence matters." },
   { id: "transitions", label: "Transitions",  shape: "arrow",
     about: "Connect one idea to the next." },
+  { id: "counter",     label: "Other Side",   shape: "pentagon",
+    about: "Show you know what the other side thinks, then explain why your side is stronger." },
   { id: "conclusion",  label: "Conclusion",   shape: "hexagon",  check: "Conclusion",
     about: "Wrap up and remind your reader of your main point." }
 ];
@@ -91,5 +93,51 @@ var STEMS = [
   { id: "co-sumup",        category: "conclusion", grades: "6-8", text: "To sum up, {main ideas}." },
   { id: "co-matters",      category: "conclusion", grades: "7-8", text: "Understanding {topic} matters because {reason}." },
   { id: "co-nowyouknow",   category: "conclusion", grades: "6-8", text: "Now you know that {key fact}." },
-  { id: "co-intheend",     category: "conclusion", grades: "6-8", text: "In the end, {final thought}." }
+  { id: "co-intheend",     category: "conclusion", grades: "6-8", text: "In the end, {final thought}." },
+
+  // ---- Added after reviewing 11,001 grade 6-8 essays (PERSUADE 2.0); see docs/corpus-review.md
+
+  // Other Side (new category; for argumentative assignments)
+  { id: "cn-somesay",      category: "counter", grades: "6-8", text: "Some people might say that {the other side's idea}." },
+  { id: "cn-understand",   category: "counter", grades: "6-8", text: "I understand that {the other side's point}, but {your response}." },
+  { id: "cn-although",     category: "counter", grades: "7-8", text: "Although {the other side's point}, {why your side is still stronger}." },
+  { id: "cn-worry",        category: "counter", grades: "6-8", text: "{who disagrees} may worry that {their concern}." },
+  { id: "cn-butreality",   category: "counter", grades: "6-8", text: "But in reality, {what is actually true}." },
+  { id: "cn-notwhole",     category: "counter", grades: "7-8", text: "However, this is not the whole story because {your reason}." },
+  { id: "cn-evenif",       category: "counter", grades: "7-8", text: "Even if {the other side's point}, {why your position still holds}." },
+
+  // Hook & Intro: position statements and the lead types students actually use
+  { id: "intro-believe",   category: "intro", grades: "6-8", text: "I believe that {your position} because {your main reason}." },
+  { id: "intro-should",    category: "intro", grades: "6-8", text: "{who} should {what they should do} because {your main reason}." },
+  { id: "intro-haveyouever",category: "intro", grades: "6-8", text: "Have you ever {an experience your reader may have had}?" },
+  { id: "intro-story",     category: "intro", grades: "6-8", text: "When I was {age or time}, {a short story about the topic}." },
+  { id: "intro-number",    category: "intro", grades: "7-8", text: "{number or percent} of {group} {surprising fact}." },
+
+  // Main Ideas: reason-style claims
+  { id: "main-onereason",  category: "main", grades: "6-8", text: "One reason {your position} is that {reason}." },
+  { id: "main-alsohelps",  category: "main", grades: "6-8", text: "{topic} also helps {who} by {how it helps}." },
+
+  // Evidence (each has a "source" blank)
+  { id: "ev-number",       category: "evidence", grades: "6-8", source: "source name", text: "According to {source name}, {number or percent} {fact}." },
+  { id: "ev-paragraph",    category: "evidence", grades: "6-8", source: "source name", text: "In paragraph {paragraph number} of {source name}, {evidence}." },
+  { id: "ev-asked",        category: "evidence", grades: "6-8", source: "person I asked", text: "When I asked {person I asked}, they said {what they said}." },
+  { id: "ev-myexperience", category: "evidence", grades: "6-8", source: "when it happened", text: "In my own experience, {when it happened}, {what happened}." },
+
+  // Explain It: cause and effect, and "what if"
+  { id: "ex-ifthen",       category: "explain", grades: "6-8", text: "If {situation}, then {what would happen}." },
+  { id: "ex-leadsto",      category: "explain", grades: "7-8", text: "This leads to {effect}, which {why it matters}." },
+  { id: "ex-without",      category: "explain", grades: "6-8", text: "Without {thing}, {what would go wrong}." },
+
+  // Transitions: cause/effect and compare/contrast
+  { id: "tr-becauseofthis",category: "transitions", grades: "6-8", text: "Because of this, {effect}." },
+  { id: "tr-therefore",    category: "transitions", grades: "7-8", text: "Therefore, {what follows}." },
+  { id: "tr-unlike",       category: "transitions", grades: "7-8", text: "Unlike {other thing}, {how this is different}." },
+  { id: "tr-justlike",     category: "transitions", grades: "6-8", text: "Just like {other thing}, {how this is the same}." },
+  { id: "tr-instead",      category: "transitions", grades: "6-8", text: "Instead of {one choice}, {a better choice}." },
+
+  // Conclusion: restate the position and call to action
+  { id: "co-thatswhy",     category: "conclusion", grades: "6-8", text: "That is why I believe {your position}." },
+  { id: "co-allinall",     category: "conclusion", grades: "6-8", text: "All in all, {restate your main point}." },
+  { id: "co-youshould",    category: "conclusion", grades: "6-8", text: "So if you {situation}, you should {action}." },
+  { id: "co-hope",         category: "conclusion", grades: "6-8", text: "I hope {what you want your reader to do or believe}." }
 ];
