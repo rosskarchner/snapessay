@@ -21,7 +21,7 @@ live essay preview and a checklist, and it collects **no student data at all**.
 There are no accounts, no cookies, no analytics, and no server-side code. A
 Content-Security-Policy plus a build-time check make sure it stays that way.
 
-Category: **#social-good** (education).
+Category: **#social-good** (education). Contest materials: [submission checklist](docs/SUBMISSION.md), [article draft](ARTICLE.md), [demo script](docs/demo-video-script.md), [Agent Toolkit proof](docs/agent-toolkit-proof.md).
 
 ## Deploying on AWS Amplify Gen 3
 
