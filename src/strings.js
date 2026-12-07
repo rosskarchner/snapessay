@@ -132,8 +132,11 @@ var SB_STRINGS = {
   writeFreely: (name) => `Write ${name} in your own words`,
   freeChip: "Your own words",
   freePlaceholder: "Write this paragraph in your own words.",
-  freeHint: "Your blocks turned into text you can change any way you like. Undo turns it back into blocks.",
-  announceFreeText: (name) => `${name} is now text you can edit. Press Undo to go back to blocks.`,
+  freeHint: "Your blocks turned into text you can change any way you like. \"Back to blocks\" brings back the blocks you had; changes to the text are not kept.",
+  announceFreeText: (name) => `${name} is now text you can edit. Back to blocks brings back the blocks you had.`,
+  backToBlocks: (name) => `Put ${name} back into the blocks you had (changes to the text are not kept)`,
+  backToBlocksShort: "Back to blocks",
+  announceBackToBlocks: (name) => `${name} is back to blocks. Press Undo to get your text back.`,
   announceNoBlockParagraphs: "Every paragraph is in your own words now. Add a paragraph to use blocks.",
 
   // Saving to an account

@@ -117,6 +117,21 @@ function withConnectSrc(html, origin) {
   return origin ? html.replace(csp, 'connect-src ' + origin) : html;
 }
 
+// Adds ?v=<content hash> to each asset URL in index.html. Asset names never
+// change, and Amplify lets browsers reuse a stale copy while they revalidate;
+// without this a visitor can get new scripts with old styles after a deploy.
+const ASSETS = ['styles.css', 'strings.js', 'stems.js', 'backend.js', 'app.js'];
+function withVersions(html, out) {
+  const crypto = require('crypto');
+  for (const f of ASSETS) {
+    const ref = new RegExp('(src|href)="' + f.replace('.', '\\.') + '"');
+    if (!ref.test(html)) throw new Error('index.html must reference ' + f);
+    const v = crypto.createHash('sha256').update(out[f]).digest('hex').slice(0, 10);
+    html = html.replace(ref, '$1="' + f + '?v=' + v + '"');
+  }
+  return html;
+}
+
 function bundleBackend(cfg) {
   const esbuild = require('esbuild');
   const r = esbuild.buildSync({
@@ -140,9 +155,10 @@ function build() {
   const cfg = backendConfig(process.env);
   const bundle = '/* Stem Blocks: built from src/' + MODULES.join(', src/') + '. Edit the sources, then run `npm run build`. */\n' +
     MODULES.map((m) => `/* ---- ${m} ---- */\n${files[m]}`).join('\n');
-  fs.writeFileSync(path.join(DIST, 'app.js'), bundle);
-  fs.writeFileSync(path.join(DIST, 'backend.js'), bundleBackend(cfg));
-  for (const f of COPY) fs.writeFileSync(path.join(DIST, f), f === 'index.html' ? withConnectSrc(files[f], cfg.origin) : files[f]);
+  const out = { 'app.js': bundle, 'backend.js': bundleBackend(cfg) };
+  for (const f of COPY) if (f !== 'index.html') out[f] = files[f];
+  out['index.html'] = withVersions(withConnectSrc(files['index.html'], cfg.origin), out);
+  for (const f of Object.keys(out)) fs.writeFileSync(path.join(DIST, f), out[f]);
   const sizes = fs.readdirSync(DIST).map((f) => [f, fs.statSync(path.join(DIST, f)).size]);
   const total = sizes.reduce((a, [, s]) => a + s, 0);
   sizes.forEach(([f, s]) => console.log(`  ${f.padEnd(12)} ${(s / 1024).toFixed(1).padStart(6)} KB`));
@@ -152,5 +168,5 @@ function build() {
   console.log(cfg.origin ? 'Backend: ' + cfg.origin + ' (sign-in on; CSP connect-src allows only this origin)' : 'Backend: none (Try-it mode only; CSP connect-src \'none\')');
 }
 
-module.exports = { check, stripComments, backendConfig, withConnectSrc };
+module.exports = { check, stripComments, backendConfig, withConnectSrc, withVersions };
 if (require.main === module) build();

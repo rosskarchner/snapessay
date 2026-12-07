@@ -8,7 +8,7 @@ Stem Blocks is an essay builder for students in grades 6 to 8. On the left is a 
 
 Teachers create an assignment with a word goal and a paragraph goal and share a six-letter code. Students join with the code, and the goals appear in their editor and are checked off as they write. When a student submits, the essay locks. The teacher sees the whole class on a roster (status, word count, paragraph count, whether the essay meets the goals), reads each essay, and can send it back with a note.
 
-When a student is ready to drop the scaffold, **Write freely** turns a paragraph's blocks into plain text they can rewrite in their own words. Undo turns it back into blocks.
+When a student is ready to drop the scaffold, **Write freely** turns a paragraph's blocks into plain text they can rewrite in their own words. **Back to blocks** brings back exactly the blocks they had, so trying free writing never costs them their work.
 
 Anyone can also try it without an account. That mode keeps the essay in the browser, and it never leaves the device.
 

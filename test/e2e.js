@@ -213,6 +213,20 @@ async function main() {
     await s.reload();
     await s.until('document.body.classList.contains("view-editor") && document.querySelector("[data-para=p3] textarea")');
     ok((await s.eval('return document.querySelector("[data-para=p3] textarea").value')).includes('climbing robots'), 'after reload the essay comes back from the server, free text included');
+    ok(await s.eval('return !document.querySelector("[data-para=p1] .hat-remove") && !document.querySelector("[data-para=p3] .hat-remove") && !!document.querySelector("[data-para=p2] .hat-remove")'),
+      'only the body paragraph can be removed; the introduction and conclusion cannot');
+
+    // Back to blocks brings back the conclusion's original block (kept on the server), not a parse of the text.
+    await s.eval('document.querySelector("[data-para=p3] .hat-blocks").click()');
+    await s.until('!document.querySelector("[data-para=p3] textarea") && document.querySelector("[data-para=p3] .block .slot")');
+    const restored = await s.eval('return [...document.querySelectorAll("[data-para=p3] .block .slot")].map(i => i.value)');
+    ok(restored.length === 1 && restored[0] === 'geckos are amazing climbers because of their feet', 'Back to blocks restores the original block: ' + JSON.stringify(restored));
+    ok(!(await s.eval('return document.getElementById("preview").innerText')).includes('climbing robots'), 'the edited text is gone from the preview');
+    await s.eval('document.getElementById("undo").click()');
+    await s.until('document.querySelector("[data-para=p3] textarea")');
+    ok((await s.eval('return document.querySelector("[data-para=p3] textarea").value')).includes('climbing robots'), 'Undo brings the free text back');
+    await sleep(900);
+    await s.until('document.getElementById("status").textContent.includes("Last saved")', 6000);
 
     // Submit.
     await s.eval('document.getElementById("submit").click()');

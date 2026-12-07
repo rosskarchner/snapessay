@@ -264,7 +264,7 @@ async function main() {
   console.log('Network and layout');
   const urls = [...new Set(requests())].filter((u) => !u.startsWith('blob:') && !u.startsWith('data:'));
   ok(urls.every((u) => u.startsWith(base)), 'every request is to the page\'s own host');
-  ok(urls.every((u) => /\/(index\.html|styles\.css|stems\.js|strings\.js|backend\.js|app\.js)?$/.test(u)), 'only the six app files were requested: ' + urls.map((u) => u.replace(base, '/')).join(' '));
+  ok(urls.every((u) => /\/(index\.html|styles\.css|stems\.js|strings\.js|backend\.js|app\.js)?(\?v=[0-9a-f]{10})?$/.test(u)), 'only the six app files were requested: ' + urls.map((u) => u.replace(base, '/')).join(' '));
   await p.shot('desktop-1440', 1440, 1000);
   for (const w of [360, 700, 1024]) {
     await p.send('Emulation.setDeviceMetricsOverride', { width: w, height: 800, deviceScaleFactor: 1, mobile: w < 700 });

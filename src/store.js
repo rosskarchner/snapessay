@@ -46,7 +46,7 @@
     var m = 0;
     essay.paragraphs.forEach(function (p) {
       m = Math.max(m, idNum(p.id));
-      p.blocks.forEach(function (b) { m = Math.max(m, idNum(b.id)); });
+      p.blocks.concat(p.saved || []).forEach(function (b) { m = Math.max(m, idNum(b.id)); });
     });
     return m;
   }
@@ -186,12 +186,13 @@
 
     // Turn a paragraph's blocks into editable text. text is the composed paragraph
     // (from compose.paragraphText); cats are the stem categories it used, so the
-    // checklist keeps their credit. Undo brings the blocks back.
+    // checklist keeps their credit. The blocks are kept in `saved`, so toBlocks
+    // can put them back exactly as they were.
     toFreeText: function (essay, paraId, text, cats) {
       var pi = essay.paragraphs.findIndex(function (p) { return p.id === paraId; });
       if (pi < 0 || isFree(essay.paragraphs[pi])) return essay;
       var ps = essay.paragraphs.slice();
-      ps[pi] = { id: ps[pi].id, kind: ps[pi].kind, mode: 'text', text: cleanParagraph(text), cats: (cats || []).slice(), blocks: [] };
+      ps[pi] = { id: ps[pi].id, kind: ps[pi].kind, mode: 'text', text: cleanParagraph(text), cats: (cats || []).slice(), blocks: [], saved: ps[pi].blocks };
       return withParagraphs(essay, ps);
     },
 
@@ -205,8 +206,22 @@
       return withParagraphs(essay, ps);
     },
 
+    // Back from free writing to the blocks the paragraph had before. The free
+    // text is dropped (undo brings it back); it is never parsed into blocks.
+    toBlocks: function (essay, paraId) {
+      var pi = essay.paragraphs.findIndex(function (p) { return p.id === paraId; });
+      if (pi < 0 || !isFree(essay.paragraphs[pi])) return essay;
+      var ps = essay.paragraphs.slice();
+      ps[pi] = { id: ps[pi].id, kind: ps[pi].kind, blocks: (ps[pi].saved || []).slice() };
+      return withParagraphs(essay, ps);
+    },
+
+    // Only body paragraphs can be removed: every essay keeps its introduction
+    // and conclusion.
     removeParagraph: function (essay, paraId) {
       if (essay.paragraphs.length <= 1) return essay;
+      var target = essay.paragraphs.find(function (p) { return p.id === paraId; });
+      if (!target || target.kind !== 'body') return essay;
       var ps = essay.paragraphs.filter(function (p) { return p.id !== paraId; });
       return ps.length === essay.paragraphs.length ? essay : withParagraphs(essay, ps);
     }

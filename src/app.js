@@ -269,7 +269,13 @@
           'data-focus': p.id + ':free', onclick: () => writeFreely(p.id, name)
         }, [icon('pencil')])
         : null,
-      essay.paragraphs.length > 1
+      free
+        ? h('button', {
+          type: 'button', class: 'btn outline small hat-blocks', 'aria-label': S.backToBlocks(name), title: S.backToBlocks(name),
+          'data-focus': p.id + ':blocks', onclick: () => backToBlocks(p.id, name)
+        }, [icon('grip'), h('span', { text: S.backToBlocksShort })])
+        : null,
+      p.kind === 'body' && essay.paragraphs.length > 1
         ? h('button', {
           type: 'button', class: 'icon-btn hat-remove', 'aria-label': S.removeParagraph(name), title: S.removeParagraph(name),
           'data-focus': p.id + ':remove', onclick: () => removeParagraph(p.id, name)
@@ -593,6 +599,11 @@
     const text = compose.paragraphText(m.paragraphs[pi]);
     const cats = compose.paragraphCats(essay.paragraphs[pi], catalog);
     if (apply((es) => ops.toFreeText(es, paraId, text, cats), { focus: paraId + ':text' })) announce(S.announceFreeText(name));
+  }
+
+  function backToBlocks(paraId, name) {
+    store.breakCoalesce();
+    if (apply((es) => ops.toBlocks(es, paraId), { focus: [paraId + ':free', paraId + ':drop'] })) announce(S.announceBackToBlocks(name));
   }
 
   function onFreeTextInput(ta) {

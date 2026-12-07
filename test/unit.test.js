@@ -177,7 +177,7 @@ test('block ops: add, move across paragraphs, duplicate, delete, paragraph limit
   assert.equal(store.essay.paragraphs.length, 6);
   assert.equal(store.essay.paragraphs[5].kind, 'conclusion');
   for (const p of store.essay.paragraphs.slice()) store.update((e) => ops.removeParagraph(e, p.id));
-  assert.equal(store.essay.paragraphs.length, 1);
+  assert.deepEqual(plain(store.essay.paragraphs.map((p) => p.kind)), ['intro', 'conclusion'], 'introduction and conclusion cannot be removed');
 });
 
 test('ids stay unique after load: counter restarts above the highest saved id', () => {
@@ -281,6 +281,25 @@ test('free writing: blocks become editable text, undo brings the blocks back', (
   store.undo(); store.undo();
   assert.equal(store.essay.paragraphs[0].mode, undefined);
   assert.equal(store.essay.paragraphs[0].blocks.length, 1);
+});
+
+test('free writing: Back to blocks restores the blocks exactly, ignoring the edited text', () => {
+  const e = essay('T', [[['intro-didyouknow', { 'interesting fact': 'cats purr' }], ['main-first', { 'main idea': 'cats are great' }]], [], []]);
+  const before = plain(e.paragraphs[0].blocks);
+  let x = ops.toFreeText(e, 'p1', 'Did you know that cats purr? First, cats are great.', ['intro', 'main']);
+  x = ops.setParagraphText(x, 'p1', 'Something completely different.');
+  const back = ops.toBlocks(x, 'p1');
+  assert.equal(back.paragraphs[0].mode, undefined);
+  assert.deepEqual(plain(back.paragraphs[0].blocks), before);
+  assert.equal(ops.toBlocks(back, 'p1'), back, 'already blocks: no change');
+  const saved = SB.storage.validate(plain(SB.storage.toDoc(x, null)), catalog);
+  assert.deepEqual(plain(ops.toBlocks(saved, 'p1').paragraphs[0].blocks), before, 'the saved blocks survive a save and load');
+  assert.equal(ops.maxId(x), ops.maxId(e), 'saved block ids still count toward new ids');
+  const old = SB.storage.validate({ version: 1, savedAt: null, title: '', paragraphs: [{ id: 'p1', kind: 'intro', mode: 'text', text: 'x', cats: [] }] }, catalog);
+  assert.deepEqual(plain(ops.toBlocks(old, 'p1').paragraphs[0].blocks), [], 'free text saved before this change goes back to empty blocks');
+  const dup = plain(SB.storage.toDoc(x, null));
+  dup.paragraphs[1].blocks = [{ id: dup.paragraphs[0].saved[0].id, stemId: 'main-first', values: {} }];
+  assert.equal(SB.storage.validate(dup, catalog), null, 'a saved block id cannot repeat elsewhere');
 });
 
 test('free writing: leftover [placeholders] count as blanks; blocks cannot be added or moved into free text', () => {

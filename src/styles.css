@@ -203,6 +203,8 @@ button { cursor: pointer; }
   background: var(--hat); color: #fff; border-radius: 26px 26px 0 0;
 }
 .hat h3 { flex: 1; font-size: 1.1rem; font-weight: 800; }
+.stack.is-free .hat { flex-wrap: wrap; row-gap: 6px; }
+.stack.is-free .hat h3 { flex: 1 1 auto; white-space: nowrap; }
 .hat-flag { width: 22px; height: 22px; }
 .hat-remove { color: #fff; }
 .hat-remove:hover { background: rgba(255, 255, 255, .16); }
@@ -472,9 +474,12 @@ a.btn.primary { color: #fff; }
 .assignment-status.status-returned { color: #7a4600; }
 .teacher-note { background: #fff8e6; border: 1px solid #f1d48a; border-radius: 12px; padding: 12px 14px; }
 .teacher-note.small { padding: 8px 12px; font-size: .95rem; }
-.hat-chip { background: rgba(255,255,255,.18); padding: 2px 10px; border-radius: 999px; font-size: .85rem; font-weight: 800; }
+.hat-chip { white-space: nowrap; flex: none; background: rgba(255,255,255,.18); padding: 2px 10px; border-radius: 999px; font-size: .85rem; font-weight: 800; }
 .hat-free { color: #fff; }
 .hat-free:hover { background: rgba(255, 255, 255, .16); }
+.hat-blocks { white-space: nowrap; flex: none; color: #fff; border-color: rgba(255,255,255,.7); background: transparent; display: inline-flex; align-items: center; gap: 6px; }
+.hat-blocks:hover { background: rgba(255, 255, 255, .16); }
+.hat-blocks .icon { width: 16px; height: 16px; }
 .free-wrap { background: #fff; border: 2px solid var(--hat); border-top: 0; border-radius: 0 0 16px 16px; padding: 12px; }
 .free-text {
   width: 100%; min-height: 6.5em; field-sizing: content; resize: vertical; border: 0; outline: none;
@@ -484,7 +489,7 @@ a.btn.primary { color: #fff; }
 .free-hint { margin-top: 6px; font-size: .9rem; }
 .pv-free { text-decoration: none; }
 body.is-readonly .palette { opacity: .55; }
-body.is-readonly .block-tools, body.is-readonly .para-gap, body.is-readonly .hat-remove, body.is-readonly .hat-free, body.is-readonly .dropzone { display: none !important; }
+body.is-readonly .block-tools, body.is-readonly .para-gap, body.is-readonly .hat-remove, body.is-readonly .hat-free, body.is-readonly .hat-blocks, body.is-readonly .dropzone { display: none !important; }
 .issues { margin: 10px 0 0; padding-left: 1.2em; font-weight: 700; color: var(--warn); }
 @media (max-width: 699px) {
   .screen { padding: 20px 16px 48px; }

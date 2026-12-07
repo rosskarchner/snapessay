@@ -20,6 +20,36 @@
 
   function isObj(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
 
+  // A clean copy of a paragraph's blocks, or null if anything is wrong.
+  function cleanBlocks(list, catalog, seen) {
+    if (!Array.isArray(list) || list.length > LIMITS.blocksPerParagraph) return null;
+    var blocks = [];
+    for (var j = 0; j < list.length; j++) {
+      var b = list[j];
+      if (!isObj(b) || typeof b.id !== 'string' || !/^b\d{1,9}$/.test(b.id) || seen[b.id]) return null;
+      if (typeof b.stemId !== 'string' || !has(catalog.byId, b.stemId)) return null;
+      if (!isObj(b.values)) return null;
+      seen[b.id] = true;
+      var stem = catalog.byId[b.stemId];
+      var values = {};
+      for (var k in b.values) {
+        if (!has(b.values, k)) continue;
+        var v = b.values[k];
+        if (typeof v !== 'string' || v.length > LIMITS.slot) return null;
+      }
+      for (var s = 0; s < stem.slotOrder.length; s++) {
+        var key = stem.slotOrder[s];
+        values[key] = has(b.values, key) ? b.values[key] : '';
+      }
+      blocks.push({ id: b.id, stemId: b.stemId, values: values });
+    }
+    return blocks;
+  }
+
+  function docBlocks(list) {
+    return list.map(function (b) { return { id: b.id, stemId: b.stemId, values: b.values }; });
+  }
+
   // Returns a clean copy of the essay, or null if anything is wrong.
   function validate(data, catalog) {
     if (!isObj(data) || data.version !== VERSION) return null;
@@ -34,37 +64,21 @@
       if (!isObj(p) || typeof p.id !== 'string' || !/^p\d{1,9}$/.test(p.id) || seen[p.id]) return null;
       if (typeof p.kind !== 'string' || !has(KINDS, p.kind)) return null;
       if (p.mode === 'text') {
-        // A paragraph the student switched to free writing.
+        // A paragraph the student switched to free writing; `saved` holds the
+        // blocks it had, for switching back.
         if (typeof p.text !== 'string' || p.text.length > LIMITS.freeText || /[\r\n]/.test(p.text)) return null;
         var cats = Array.isArray(p.cats) ? p.cats : [];
         if (cats.length > 20 || !cats.every(function (c) { return typeof c === 'string' && catalog.catById && has(catalog.catById, c); })) return null;
         seen[p.id] = true;
-        paragraphs.push({ id: p.id, kind: p.kind, mode: 'text', text: p.text, cats: cats.slice(), blocks: [] });
+        var saved = p.saved == null ? [] : cleanBlocks(p.saved, catalog, seen);
+        if (!saved) return null;
+        paragraphs.push({ id: p.id, kind: p.kind, mode: 'text', text: p.text, cats: cats.slice(), blocks: [], saved: saved });
         continue;
       }
       if (p.mode != null) return null;
-      if (!Array.isArray(p.blocks) || p.blocks.length > LIMITS.blocksPerParagraph) return null;
       seen[p.id] = true;
-      var blocks = [];
-      for (var j = 0; j < p.blocks.length; j++) {
-        var b = p.blocks[j];
-        if (!isObj(b) || typeof b.id !== 'string' || !/^b\d{1,9}$/.test(b.id) || seen[b.id]) return null;
-        if (typeof b.stemId !== 'string' || !has(catalog.byId, b.stemId)) return null;
-        if (!isObj(b.values)) return null;
-        seen[b.id] = true;
-        var stem = catalog.byId[b.stemId];
-        var values = {};
-        for (var k in b.values) {
-          if (!has(b.values, k)) continue;
-          var v = b.values[k];
-          if (typeof v !== 'string' || v.length > LIMITS.slot) return null;
-        }
-        for (var s = 0; s < stem.slotOrder.length; s++) {
-          var key = stem.slotOrder[s];
-          values[key] = has(b.values, key) ? b.values[key] : '';
-        }
-        blocks.push({ id: b.id, stemId: b.stemId, values: values });
-      }
+      var blocks = cleanBlocks(p.blocks, catalog, seen);
+      if (!blocks) return null;
       paragraphs.push({ id: p.id, kind: p.kind, blocks: blocks });
     }
     return { version: VERSION, savedAt: data.savedAt || null, title: data.title, paragraphs: paragraphs };
@@ -94,11 +108,8 @@
       savedAt: savedAt == null ? null : savedAt,
       title: essay.title,
       paragraphs: essay.paragraphs.map(function (p) {
-        if (p.mode === 'text') return { id: p.id, kind: p.kind, mode: 'text', text: p.text, cats: (p.cats || []).slice() };
-        return {
-          id: p.id, kind: p.kind,
-          blocks: p.blocks.map(function (b) { return { id: b.id, stemId: b.stemId, values: b.values }; })
-        };
+        if (p.mode === 'text') return { id: p.id, kind: p.kind, mode: 'text', text: p.text, cats: (p.cats || []).slice(), saved: docBlocks(p.saved || []) };
+        return { id: p.id, kind: p.kind, blocks: docBlocks(p.blocks) };
       })
     };
   }

@@ -25,7 +25,9 @@ what to do next.
 
 Scaffolds should come off as students grow. Any paragraph can be switched to
 **free writing**: its blocks turn into plain text the student can rewrite in
-their own words, and Undo turns it back into blocks.
+their own words, and **Back to blocks** restores the blocks exactly as they were
+(the app keeps them; it never tries to turn the text back into blocks). The
+introduction and conclusion can't be removed; body paragraphs can.
 
 ## What it does
 
