@@ -1,0 +1,15 @@
+// AWS Amplify Gen 3 app config. Deploy with `aws amplifygen3 deploy`.
+{
+  "name": "wordblocks",
+  "deploy": {
+    // No dependencies to install: the build and tests use only Node's standard library.
+    "install": "true",
+    // Unit tests gate every deploy; build.js fails on any network or out-of-place storage use.
+    "build": "npm test && npm run build",
+    "output_directory": "dist"
+  },
+  "env": {
+    "preview": {},
+    "production": {}
+  }
+}

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Stem Blocks</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+<script src="strings.js" defer></script>
+<script src="stems.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <rect x="4" y="3" width="16" height="8" rx="3" fill="#1d5fc4"/>
+      <rect x="4" y="12" width="24" height="8" rx="3" fill="#0b7568"/>
+      <rect x="4" y="21" width="14" height="8" rx="3" fill="#f0a23c"/>
+    </svg>
+    <span class="brand-name" data-str="appName"></span>
+  </div>
+  <div class="title-field">
+    <label for="title" class="title-label" data-str="titleLabel"></label>
+    <input id="title" type="text" maxlength="120" autocomplete="off" data-str-placeholder="titlePlaceholder" data-focus="title">
+  </div>
+  <div class="topbar-actions">
+    <button type="button" class="btn outline" id="read-aloud" hidden><span class="btn-icon" data-icon="speaker"></span><span id="read-aloud-label" data-str="readAloud"></span></button>
+    <button type="button" class="btn ghost" id="undo"><span class="btn-icon" data-icon="undo"></span><span class="btn-text" data-str="undo"></span></button>
+    <button type="button" class="btn ghost" id="redo"><span class="btn-icon" data-icon="redo"></span><span class="btn-text" data-str="redo"></span></button>
+    <button type="button" class="btn danger-outline" id="reset" data-str="reset"></button>
+  </div>
+</header>
+
+<div class="statusbar">
+  <p id="status" class="status"></p>
+</div>
+<div id="notice" class="banner notice" hidden>
+  <p id="notice-text"></p>
+  <button type="button" class="btn small" id="notice-dismiss" data-str="dismiss"></button>
+</div>
+<div id="conflict" class="banner conflict" role="region" aria-labelledby="conflict-text" hidden>
+  <p id="conflict-text"></p>
+  <div class="banner-actions">
+    <button type="button" class="btn small" id="conflict-load" data-str="conflictLoad"></button>
+    <button type="button" class="btn small primary" id="conflict-keep" data-str="conflictKeep"></button>
+  </div>
+</div>
+
+<main class="panes">
+  <nav id="palette" class="card palette" data-str-label="paletteLabel">
+    <div id="categories" class="categories" role="group" data-str-label="categoriesLabel"></div>
+    <section id="flyout" class="flyout" aria-labelledby="flyout-title">
+      <div class="flyout-head">
+        <h2 id="flyout-title"></h2>
+        <button type="button" class="icon-btn flyout-close" id="flyout-close" data-str-label="closeStems"><span data-icon="x"></span></button>
+      </div>
+      <p class="hint" id="flyout-about"></p>
+      <ul id="stem-list" class="stem-list"></ul>
+    </section>
+  </nav>
+
+  <section id="workspace" class="card workspace" tabindex="-1" aria-labelledby="workspace-heading">
+    <div class="card-head">
+      <h2 id="workspace-heading"><span data-str="workspaceHeading"></span> <span class="muted" id="para-count"></span></h2>
+    </div>
+    <div class="workspace-canvas">
+      <div id="stacks" class="stacks"></div>
+      <p class="hint shared-tip" data-str="sharedTip"></p>
+    </div>
+  </section>
+
+  <aside class="side">
+    <section class="card preview-card" aria-labelledby="preview-heading">
+      <div class="card-head plain">
+        <h2 id="preview-heading" data-str="previewHeading"></h2>
+        <span class="muted" id="wordcount"></span>
+      </div>
+      <article id="preview" class="preview"></article>
+      <p class="preview-meta" id="blanks"></p>
+      <div class="exports">
+        <button type="button" class="btn outline" id="copy"><span class="btn-icon" data-icon="copy"></span><span data-str="copy"></span></button>
+        <button type="button" class="btn outline" id="print"><span class="btn-icon" data-icon="print"></span><span data-str="print"></span></button>
+        <button type="button" class="btn outline" id="download"><span class="btn-icon" data-icon="download"></span><span data-str="download"></span></button>
+      </div>
+    </section>
+    <section class="card checklist-card" aria-labelledby="checklist-heading">
+      <h2 id="checklist-heading" data-str="checklistHeading"></h2>
+      <ul id="checklist" class="checklist"></ul>
+    </section>
+    <section class="card coach-card" aria-labelledby="coach-heading">
+      <h2 id="coach-heading" data-str="coachHeading"></h2>
+      <p id="coach"></p>
+    </section>
+  </aside>
+</main>
+
+<div id="menu" class="menu" role="menu" hidden></div>
+<div id="drop-line" class="drop-line" hidden></div>
+<div id="live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+<div id="live-check" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+<dialog id="reset-dialog" class="dialog" aria-labelledby="reset-title" aria-describedby="reset-desc">
+  <div class="dialog-inner">
+    <h2 id="reset-title" data-str="resetTitle"></h2>
+    <p id="reset-desc" data-str="resetBody"></p>
+    <div class="dialog-actions">
+      <button type="button" class="btn danger" id="reset-confirm" data-str="resetConfirm"></button>
+      <button type="button" class="btn primary" id="reset-cancel" data-str="resetCancel" autofocus></button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="copy-dialog" class="dialog" aria-labelledby="copy-title">
+  <div class="dialog-inner">
+    <h2 id="copy-title" data-str="copyFallbackTitle"></h2>
+    <p data-str="copyFallbackBody"></p>
+    <textarea id="copy-text" readonly rows="10" autocomplete="off" data-str-label="copyFallbackTitle"></textarea>
+    <div class="dialog-actions">
+      <button type="button" class="btn primary" id="copy-close" data-str="close"></button>
+    </div>
+  </div>
+</dialog>
+</body>
+</html>
