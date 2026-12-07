@@ -6,7 +6,7 @@
 | Amplify deployment, free tier | Done: Amplify Gen 3 app `wordblocks` (us-east-1), static, Basic plan |
 | Live app | Done: https://wordblocks.karchner.com (also https://wordblocks.amplify.app) |
 | GitHub repo + README | Done: https://github.com/rosskarchner/wordblocks |
-| Demo video (< 3 min) | To record: [demo-video-script.md](demo-video-script.md) |
-| Article (500+ words) | Drafted: [../ARTICLE.md](../ARTICLE.md) (717 words); personalize, then post on Builder Center |
+| Demo video (< 3 min) | Done: [demo.mp4](demo.mp4), 1:28, captioned, recorded from the live site by `node scripts/record-demo.js`. Upload it (YouTube or directly) for the submission link. Optional narrated version: [demo-video-script.md](demo-video-script.md) |
+| Article (500+ words) | Written: [../ARTICLE.md](../ARTICLE.md) (717 words); personalize, then post on Builder Center |
 | Category tag | Use **#social-good** on the Builder Center post |
 | Original work | First publication of this app |

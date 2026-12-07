@@ -21,7 +21,7 @@ live essay preview and a checklist, and it collects **no student data at all**.
 There are no accounts, no cookies, no analytics, and no server-side code. A
 Content-Security-Policy plus a build-time check make sure it stays that way.
 
-Category: **#social-good** (education). Contest materials: [submission checklist](docs/SUBMISSION.md), [article draft](ARTICLE.md), [demo script](docs/demo-video-script.md), [Agent Toolkit proof](docs/agent-toolkit-proof.md).
+Category: **#social-good** (education). Contest materials: [submission checklist](docs/SUBMISSION.md), [article draft](ARTICLE.md), [demo video](docs/demo.mp4), [Agent Toolkit proof](docs/agent-toolkit-proof.md).
 
 ## Deploying on AWS Amplify Gen 3
 
@@ -67,6 +67,7 @@ No dependencies. You need Node 20+, plus Chrome for the smoke test.
 npm run build   # checks src/, then writes dist/
 npm test        # unit tests: 10 preview fixtures, undo limit, paste, checklist, storage validation, build check
 npm run smoke   # builds, then drives headless Chrome through the release checklist
+node scripts/record-demo.js [url] [out.mp4]   # records the captioned demo video (needs Chrome + ffmpeg)
 ```
 
 The build **fails** if any shipped file makes a network call (fetch, XHR,
