@@ -6,7 +6,11 @@
     #/join/CODE        join an assignment by its code
     #/essay/ID         a student's essay in the editor (a teacher reads it here too)
     #/assignments/new  #/assignment/ID  #/assignment/ID/edit
-  All server calls go through SB.cloud (backend.js).
+    #/demo             the sample class (teacher view; no account, nothing saved)
+    #/demo/ID          a sample student's essay, as the teacher sees it
+    #/demo/ID/student  the same essay as the student sees it (editable, not saved)
+  All server calls go through SB.cloud (backend.js). The sample class never
+  calls the server.
 */
 (function () {
   'use strict';
@@ -23,7 +27,8 @@
     next: null,          // where to go after signing in
     flash: null,         // one-time message for the next screen
     route: '',
-    essay: null,         // the essay row open in the editor (cloud)
+    essay: null,         // the essay row open in the editor (cloud or sample)
+    demo: null,          // the sample class, once opened (in memory only)
     leaving: false
   };
 
@@ -224,6 +229,14 @@
     const dlg = $('submit-dialog');
     const row = state.essay;
     if (!row) { dlg.close(); return; }
+    if (row.demo) {
+      dlg.close();
+      Object.assign(row, { status: 'submitted', submitted_at: new Date().toISOString(), doc: editor.stats().doc, updated_at: new Date().toISOString() });
+      $('submit').hidden = true;
+      editor.setMeta({ status: 'submitted', submittedAt: row.submitted_at });
+      announce(S.announceSubmitted);
+      return;
+    }
     $('submit-confirm').disabled = true;
     await editor.flush();
     const r = await cloud.submitEssay(row.id, editor.stats());
@@ -247,6 +260,14 @@
   async function confirmReturn() {
     const row = state.essay;
     const note = $('return-note').value;
+    if (row.demo) {
+      $('return-dialog').close();
+      Object.assign(row, { status: 'returned', teacher_note: note.trim() || null, updated_at: new Date().toISOString() });
+      $('return-essay').hidden = true;
+      editor.setMeta({ status: 'returned', teacherNote: row.teacher_note });
+      announce(S.returnConfirm);
+      return;
+    }
     $('return-confirm').disabled = true;
     const r = await cloud.returnEssay(row.id, note);
     $('return-confirm').disabled = false;
@@ -266,6 +287,10 @@
         h('a', { href: '#/signup', class: 'btn primary big', text: S.signUp }),
         h('a', { href: '#/signin', class: 'btn outline big', text: S.signIn }),
         h('a', { href: '#/try', class: 'btn ghost big', text: S.tryIt })
+      ]),
+      h('p', { class: 'demo-cta' }, [
+        h('a', { href: '#/demo', class: 'btn outline', text: S.demoOpen }),
+        h('span', { class: 'muted', text: ' ' + S.demoOpenHint })
       ]),
       h('ul', { class: 'welcome-points' }, [
         h('li', { text: S.welcomeTeacher }), h('li', { text: S.welcomeStudent }), h('li', { text: S.welcomeTry })
@@ -528,6 +553,32 @@
     screen(id ? S.editAssignment : S.newAssignment, [back, form], { narrow: true });
   }
 
+  // rows: [{ name, essay: { id, status, word_count, paragraph_count, updated_at } | null }]
+  function rosterTable(a, rows, essayHref) {
+    const table = h('table', { class: 'roster' }, [
+      h('thead', null, [h('tr', null, S.rosterCols.map((c) => h('th', { scope: 'col', text: c })))])
+    ]);
+    const tb = h('tbody');
+    rows.forEach((row) => {
+      const e = row.essay;
+      const st = e ? e.status : 'none';
+      const ok = meetsGoals(a, e);
+      tb.appendChild(h('tr', null, [
+        h('th', { scope: 'row', text: row.name }),
+        h('td', null, [h('span', { class: 'badge status-' + st, text: S.statusName[st] })]),
+        h('td', { text: e ? String(e.word_count) : '–' }),
+        h('td', { text: e ? String(e.paragraph_count) : '–' }),
+        h('td', { text: e ? formatTime(e.updated_at) : '–' }),
+        h('td', null, e ? [
+          h('span', { class: 'goal ' + (ok ? 'ok' : 'miss'), text: ok ? S.meetsGoals : S.missesGoals }), ' ',
+          h('a', { href: essayHref(e), class: 'btn outline small', 'aria-label': S.viewEssayOf(row.name), text: S.view })
+        ] : [])
+      ]));
+    });
+    table.appendChild(tb);
+    return table;
+  }
+
   async function assignmentDetail(id) {
     loading();
     const [ar, rr] = await Promise.all([cloud.getAssignment(id), cloud.roster(id)]);
@@ -545,28 +596,7 @@
         })
       ])
     ]);
-    const table = h('table', { class: 'roster' }, [
-      h('thead', null, [h('tr', null, S.rosterCols.map((c) => h('th', { scope: 'col', text: c })))])
-    ]);
-    const tb = h('tbody');
-    (rr.data || []).forEach((row) => {
-      const e = row.essay;
-      const st = e ? e.status : 'none';
-      const ok = meetsGoals(a, e);
-      tb.appendChild(h('tr', null, [
-        h('th', { scope: 'row', text: row.name }),
-        h('td', null, [h('span', { class: 'badge status-' + st, text: S.statusName[st] })]),
-        h('td', { text: e ? String(e.word_count) : '–' }),
-        h('td', { text: e ? String(e.paragraph_count) : '–' }),
-        h('td', { text: e ? formatTime(e.updated_at) : '–' }),
-        h('td', null, e ? [
-          h('span', { class: 'goal ' + (ok ? 'ok' : 'miss'), text: ok ? S.meetsGoals : S.missesGoals }), ' ',
-          h('a', { href: '#/essay/' + e.id, class: 'btn outline small', text: S.view })
-        ] : [])
-      ]));
-    });
-    table.appendChild(tb);
-    const people = rr.data && rr.data.length ? table : h('p', { class: 'empty', text: S.rosterEmpty });
+    const people = rr.data && rr.data.length ? rosterTable(a, rr.data, (e) => '#/essay/' + e.id) : h('p', { class: 'empty', text: S.rosterEmpty });
     const del = h('button', {
       type: 'button', class: 'btn danger-outline small', text: S.deleteAssignment,
       onclick: async () => {
@@ -589,6 +619,80 @@
     ]);
   }
 
+  // ------------------------------------------------------------------ sample class
+  function demoData() {
+    if (!state.demo) state.demo = SB.demoClass.load(editor.catalog);
+    return state.demo;
+  }
+
+  // Counts come from the essay itself, the same way the editor computes them.
+  function demoCounts(e) {
+    const essay = editor.validate(e.doc);
+    if (!essay) return;
+    const m = SB.compose.model(essay, editor.catalog, S.titleBlank);
+    e.word_count = SB.compose.wordCount(m);
+    e.paragraph_count = SB.compose.paragraphCount(m);
+  }
+
+  function demoBanner() {
+    return h('p', { class: 'demo-banner', role: 'note' }, [
+      h('strong', { text: S.demoBannerTitle }), ' ' + S.demoBannerText + ' ',
+      cloud.available ? h('a', { href: '#/signup', text: S.demoSignUp }) : null
+    ]);
+  }
+
+  function demoClass() {
+    const d = demoData();
+    const a = d.assignment;
+    d.students.forEach((s) => { if (s.essay) demoCounts(s.essay); });
+    const returned = d.students.find((s) => s.featured && s.essay);
+    screen(a.title, [
+      demoBanner(),
+      h('p', { class: 'muted', text: S.demoFrom(a.teacher) }),
+      h('p', { class: 'assignment-instructions', text: a.instructions }),
+      h('p', { class: 'muted', text: [goalText(a), S.dueOn(dateOnly(a.due_at))].join(' · ') }),
+      h('section', { class: 'card share-card', 'aria-label': S.joinCodeIs }, [
+        h('div', null, [h('p', { class: 'eyebrow', text: S.joinCodeIs }), h('p', { class: 'big-code', text: a.join_code })]),
+        h('div', { class: 'share-link' }, [h('p', { class: 'muted', text: S.demoCodeNote })])
+      ]),
+      h('h2', { text: S.roster + ' (' + d.students.length + ')' }),
+      rosterTable(a, d.students, (e) => '#/demo/' + e.id),
+      returned ? h('div', { class: 'card demo-student' }, [
+        h('h2', { text: S.demoStudentTitle }),
+        h('p', { text: S.demoStudentText(returned.name) }),
+        h('a', { href: '#/demo/' + returned.essay.id + '/student', class: 'btn primary', text: S.demoStudentOpen(returned.name) })
+      ]) : null
+    ]);
+  }
+
+  function demoEssay(id, asStudent) {
+    const d = demoData();
+    const s = d.students.find((x) => x.essay && x.essay.id === id);
+    if (!s) { notFound(); return; }
+    const row = s.essay;
+    const a = d.assignment;
+    row.demo = true;
+    state.essay = row;
+    const essay = editor.validate(row.doc) || editor.blankEssay();
+    const assignment = Object.assign({}, a, { profiles: { display_name: a.teacher } });
+    const meta = { status: row.status, submittedAt: row.submitted_at, teacherNote: row.teacher_note, teacherName: a.teacher, studentName: s.name };
+    if (asStudent) {
+      editorChrome({ back: { href: '#/demo', label: S.demoBack }, submit: row.status !== 'submitted' });
+      show('editor');
+      editor.open({ essay, assignment, meta, notice: S.demoStudentNotice(s.name), allowFree: a.allow_free_text, persist: demoPersist(row) });
+    } else {
+      editorChrome({ back: { href: '#/demo', label: S.demoBack }, returnable: row.status === 'submitted' });
+      show('editor');
+      editor.open({ essay, assignment, meta, notice: S.demoTeacherNotice, readOnly: true, persist: { kind: 'none' } });
+    }
+    document.title = (row.title || S.untitled) + ' · ' + S.appName;
+  }
+
+  // Edits to a sample essay stay in this page, so the roster reflects them.
+  function demoPersist(row) {
+    return { kind: 'demo', save: () => { row.doc = editor.stats().doc; row.updated_at = new Date().toISOString(); } };
+  }
+
   // ------------------------------------------------------------------ router
   const PUBLIC = { '': true, try: true, signin: true, signup: true };
 
@@ -602,6 +706,10 @@
     }
     state.route = hash;
     state.essay = null;
+    if (top === 'demo') {
+      if (!parts[1]) return demoClass();
+      return demoEssay(parts[1], parts[2] === 'student');
+    }
     if (!cloud.available) { openTry(); return; }
 
     if (top === 'join' && parts[1] && (!state.user || !state.profile)) {
@@ -641,7 +749,7 @@
       dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
     });
     window.addEventListener('hashchange', route);
-    if (!cloud.available) { openTry(); return; }
+    if (!cloud.available && !/^#\/?demo/.test(location.hash)) { openTry(); return; }
     await loadSession();
     route();
   }

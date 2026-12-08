@@ -1,6 +1,7 @@
 {
   "name": "stem-blocks",
   "version": "1.0.0",
+  "license": "MIT",
   "private": true,
   "description": "Stem Blocks: a sentence-stem essay builder for middle school, with teacher assignments, on AWS Amplify Gen 3.",
   "scripts": {

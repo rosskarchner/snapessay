@@ -199,7 +199,7 @@ async function main() {
   await snap(3);
   await caption('Add the source, and the checklist is satisfied.');
   await moveTo('.block .slot', await p.eval(`return [...document.querySelectorAll('.block .slot')].indexOf(window.__blk.querySelectorAll('.slot')[0])`));
-  await typeInto(`window.__blk.querySelectorAll('.slot')[0]`, 'National Geographic Kids');
+  await typeInto(`window.__blk.querySelectorAll('.slot')[0]`, 'our science textbook');
   await snap(1.5);
   await caption('Explain why the evidence matters…');
   await addStem(3, 0, 1, ['an octopus can solve problems with its arms while its brain does something else']);

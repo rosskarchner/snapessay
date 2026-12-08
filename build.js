@@ -19,12 +19,12 @@ const path = require('path');
 const ROOT = __dirname;
 const SRC = path.join(ROOT, 'src');
 const DIST = path.join(ROOT, 'dist');
-const MODULES = ['storage.js', 'store.js', 'compose.js', 'app.js', 'views.js']; // concatenated into dist/app.js
+const MODULES = ['storage.js', 'store.js', 'compose.js', 'app.js', 'demo-class.js', 'views.js']; // concatenated into dist/app.js
 const BACKEND_MODULE = 'backend.js'; // bundled with the SDK into dist/backend.js; the only network code
 const COPY = ['index.html', 'styles.css', 'stems.js', 'strings.js'];
 const STORAGE_MODULE = 'storage.js';
 const KEY = 'stemblocks:v1';
-const MAX_BYTES = 400 * 1024;
+const MAX_BYTES = 450 * 1024;
 
 const NETWORK = [
   [/\bfetch\s*\(/, 'fetch()'],

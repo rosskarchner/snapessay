@@ -1,6 +1,10 @@
 # Stem Blocks: sentence-stem essays for middle school, with the database doing the gatekeeping
 
-*Draft for the AWS Amplify contest. Category: #social-good. Live at https://wordblocks.karchner.com.*
+*Built for the AWS Amplify your Ideas Competition. Category: **#social-good** (education).*
+
+- **Live app:** https://wordblocks.karchner.com (no account needed: click **See a sample class**, or **Try it without an account**)
+- **Code:** https://github.com/rosskarchner/wordblocks (MIT license)
+- **Demo video:** VIDEO_URL_HERE
 
 ## Overview
 
@@ -10,7 +14,7 @@ Teachers create an assignment with a word goal and a paragraph goal and share a 
 
 When a student is ready to drop the scaffold, **Write freely** turns a paragraph's blocks into plain text they can rewrite in their own words. **Back to blocks** brings back exactly the blocks they had, so trying free writing never costs them their work.
 
-Anyone can also try it without an account. That mode keeps the essay in the browser, and it never leaves the device.
+Anyone can also try it without an account. That mode keeps the essay in the browser, and it never leaves the device. There's also a **sample class** one click from the home page: six made-up students with essays in different states, so you can see the teacher's roster, read essays, send one back, and then open it as the student, all without signing up.
 
 ## Why it matters
 

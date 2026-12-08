@@ -145,6 +145,8 @@ var SB_STRINGS = {
   statusCloudNotSaved: "Not saved yet. Check your internet connection. We'll keep trying.",
   statusLocked: "Submitted. Your teacher can see it now. You can edit again if your teacher sends it back.",
   statusViewing: (name) => `Reading ${name}'s essay`,
+  statusDemo: "Sample essay",
+  statusDemoNote: "changes stay on this page and are not saved",
   announceCloudSaveFailed: "Not saved. Check your internet connection.",
 
   // Assignment card and requirements
@@ -257,6 +259,22 @@ var SB_STRINGS = {
   roster: "Students",
   rosterEmpty: "No students yet. Share the code so they can join.",
   rosterCols: ["Student", "Status", "Words", "Paragraphs", "Last change", ""],
+  viewEssayOf: (name) => `View ${name}'s essay`,
+
+  // Sample class (#/demo): made-up students, nothing saved
+  demoOpen: "See a sample class",
+  demoOpenHint: "Look around as a teacher, no account needed.",
+  demoBannerTitle: "Sample class.",
+  demoBannerText: "These students and essays are made up. Look around, open essays, send one back: nothing here is saved, and a reload starts fresh.",
+  demoSignUp: "Make your own class",
+  demoFrom: (teacher) => `Assignment by ${teacher}`,
+  demoCodeNote: "Students join a real assignment with its code or a share link. This sample code doesn't work.",
+  demoBack: "Back to the sample class",
+  demoStudentTitle: "See what students see",
+  demoStudentText: (name) => `${name}'s essay was sent back for revision. Open it as ${name} to see the teacher's note, the goals checked live, and the stem blocks. Try "Write freely" on a paragraph, then "Back to blocks".`,
+  demoStudentOpen: (name) => `Open ${name}'s essay as ${name}`,
+  demoStudentNotice: (name) => `You're seeing ${name}'s sample essay as ${name} sees it. Edit anything; nothing is saved.`,
+  demoTeacherNotice: "Sample class: you're reading this essay as the teacher. Submitted essays can be sent back with a note.",
   meetsGoals: "Meets goals",
   missesGoals: "Misses a goal",
   deleteAssignment: "Delete assignment",

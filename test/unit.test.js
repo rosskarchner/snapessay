@@ -335,3 +335,24 @@ test('requirements: word and paragraph targets', () => {
   assert.equal(compose.requirements(m, { max_words: 5 })[0].state, 'over');
   assert.equal(compose.requirements(m, { min_words: 8, max_words: 8 })[0].ok, true);
 });
+
+// ---------------------------------------------------------------- sample class
+test('sample class: every essay is valid, and the roster tells the intended story', () => {
+  const c = load();
+  c.window = c;
+  vm.runInContext(fs.readFileSync(path.join(SRC, 'demo-class.js'), 'utf8'), c, { filename: 'demo-class.js' });
+  const cat = c.SB.catalog.build(c.STEM_CATEGORIES, c.STEMS);
+  const d = c.SB.demoClass.load(cat);
+  const a = d.assignment;
+  const meets = {};
+  for (const s of d.students) {
+    if (!s.essay) { meets[s.name] = null; continue; }
+    const essay = c.SB.storage.validate(JSON.parse(JSON.stringify(s.essay.doc)), cat);
+    assert.ok(essay, s.name + "'s sample essay is valid");
+    const m = c.SB.compose.model(essay, cat, 't');
+    meets[s.name] = c.SB.compose.requirements(m, a).every((r) => r.ok);
+  }
+  assert.deepEqual(plain(meets), { Maya: true, Jordan: false, Sam: false, Priya: true, Diego: false, Alex: null });
+  assert.equal(d.students.filter((s) => s.featured).map((s) => s.name).join(), 'Jordan');
+  assert.notEqual(c.SB.demoClass.load(cat).students[0].essay, d.students[0].essay, 'each load is a fresh copy');
+});

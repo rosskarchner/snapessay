@@ -185,7 +185,7 @@ async function main() {
     await addVia(0, 1, 0); await fillActive('how geckos walk up glass');
     await addVia(1, 0, 1); await fillActive('gecko feet');
     await s.eval('const sl=document.activeElement.closest(".block").querySelectorAll(".slot"); sl[1].focus(); sl[1].value="they are covered in millions of tiny hairs"; sl[1].dispatchEvent(new Event("input",{bubbles:true}))');
-    await addVia(2, 0, 1); await fillActive('Scientific American');
+    await addVia(2, 0, 1); await fillActive('our science textbook');
     await s.eval('const sl=document.activeElement.closest(".block").querySelectorAll(".slot"); sl[1].focus(); sl[1].value="the hairs stick using weak forces between molecules"; sl[1].dispatchEvent(new Event("input",{bubbles:true}))');
     await addVia(6, 0, 2); await fillActive('geckos are amazing climbers because of their feet');
     await sleep(900);
@@ -279,6 +279,34 @@ async function main() {
     await s.until('document.body.classList.contains("view-editor")');
     ok((await s.eval('return document.getElementById("status").textContent')).includes('this browser'), 'Try it saves in this browser only');
     ok(!(await s.eval('return document.getElementById("reset").hidden')), 'Reset is back in Try it');
+
+    console.log('Sample class (signed out)');
+    await s.eval('location.hash = "#/"');
+    await s.until('document.querySelector(".demo-cta a")');
+    await s.eval('document.querySelector(".demo-cta a").click()');
+    await s.until('document.querySelectorAll(".roster tbody tr").length === 6');
+    const demoRows = await s.eval('return [...document.querySelectorAll(".roster tbody tr")].map(r => r.querySelector("th").textContent + ":" + r.querySelector(".badge").textContent + ":" + ((r.querySelector(".goal")||{}).textContent||"-"))');
+    ok(demoRows.join('|') === 'Maya:Submitted:Meets goals|Jordan:Sent back:Misses a goal|Sam:Draft:Misses a goal|Priya:Submitted:Meets goals|Diego:Draft:Misses a goal|Alex:Not started:-', 'welcome page opens the sample class roster: ' + demoRows.join('|'));
+    await s.eval('document.querySelector(".roster tbody tr a").click()');
+    await s.until('document.body.classList.contains("view-editor") && !document.getElementById("return-essay").hidden');
+    ok(await s.eval('return document.body.classList.contains("is-readonly")'), 'teacher reads a sample essay read-only, with Send back');
+    await s.eval('document.getElementById("return-essay").click()');
+    await s.until('document.getElementById("return-dialog").open');
+    await s.eval('document.getElementById("return-note").value = "Add one more source."; document.getElementById("return-confirm").click()');
+    await s.eval('document.getElementById("nav-back").click()');
+    await s.until('document.querySelectorAll(".roster tbody tr").length === 6');
+    ok((await s.eval('return document.querySelector(".roster tbody tr .badge").textContent')) === 'Sent back', 'sending back a sample essay updates the roster');
+    await s.eval('document.querySelector(".demo-student a").click()');
+    await s.until('document.body.classList.contains("view-editor") && document.querySelector("#teacher-note")');
+    ok(!(await s.eval('return document.body.classList.contains("is-readonly")')) && (await s.eval('return document.getElementById("status").textContent')).includes('not saved'), "Jordan's sample essay opens editable as the student, marked not saved");
+    const before = await s.eval('return localStorage.length');
+    await s.eval('document.querySelectorAll(".hat-free")[1].click()');
+    await s.until('document.querySelector("textarea.free-text")');
+    await s.eval('document.querySelector(".hat-blocks").click()');
+    await s.until('!document.querySelector("textarea.free-text")');
+    await s.eval('document.getElementById("nav-back").click()');
+    await s.until('document.querySelectorAll(".roster tbody tr").length === 6');
+    ok((await s.eval('return localStorage.length')) === before, 'the sample class writes nothing to browser storage');
 
     ok(s.dialogs.length === 0 && t.dialogs.length === 0, 'no unexpected browser dialogs' + (s.dialogs.concat(t.dialogs).length ? ': ' + s.dialogs.concat(t.dialogs).join('; ') : ''));
     for (const [name, p] of [['teacher', t], ['student', s]]) {

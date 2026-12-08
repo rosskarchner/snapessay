@@ -482,6 +482,12 @@
         ? S.statusViewing(session.meta.studentName) : S.statusLocked)));
       return;
     }
+    if (persist.kind === 'demo') {
+      el.classList.remove('is-warn');
+      el.appendChild(h('strong', { text: S.statusDemo }));
+      el.appendChild(document.createTextNode(' · ' + S.statusDemoNote));
+      return;
+    }
     const bad = session.storage !== 'ok';
     el.classList.toggle('is-warn', bad);
     if (bad) {
@@ -890,6 +896,7 @@
     saveTimer = null;
     if (!session.dirty || session.conflict || session.readOnly) return;
     if (persist.kind === 'cloud') { cloudSave(); return; }
+    if (persist.kind === 'demo') { persist.save(); session.dirty = false; return; }
     if (persist.kind !== 'local') return;
     const res = storage.save(store.essay);
     const before = session.storage;

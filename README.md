@@ -35,6 +35,7 @@ introduction and conclusion can't be removed; body paragraphs can.
 | --- | --- |
 | Student | Sign up (or follow a teacher's join link), join an assignment by code, write with blocks or in their own words, see the teacher's word and paragraph goals checked off live, submit. A submitted essay locks until the teacher sends it back with a note. Practice essays need no assignment. |
 | Teacher | Create assignments (title, instructions, word goal, paragraph goal, due date, whether free writing is allowed), share the join code or link, watch a roster with each student's status, word count, paragraph count and whether they meet the goals, read any essay, and send it back for revision with a note. |
+| Anyone | **See a sample class** (`#/demo`): a made-up class of six students with essays in different states. Read essays as the teacher, send one back, then open it as the student. It lives only in the page: no account, nothing saved, no server calls. |
 | Anyone | **Try it** with no account: the original browser-only editor (`localStorage`, one key). |
 
 The stem library has 76 stems in 7 categories. Thirty stems and the "Other Side"
@@ -111,7 +112,8 @@ Run them only against the local stack or a preview deployment.
 | `src/store.js` | Essay state, pure update functions (blocks and free-text paragraphs), undo/redo |
 | `src/compose.js` | Stem parsing, preview/export text, word and paragraph counts, checklist, assignment goals |
 | `src/app.js` | The editor: rendering, drag/touch/keyboard input, export, autosave to the browser or the account, read-only mode |
-| `src/views.js` | Router and screens: welcome, sign-in, student and teacher homes, assignments, roster, submit and return |
+| `src/views.js` | Router and screens: welcome, sign-in, student and teacher homes, assignments, roster, submit and return, the sample class |
+| `src/demo-class.js` | The sample class's made-up assignment, students and essays |
 | `src/backend.js` | The only network code: the Amplify Gen 3 client SDK, bundled by esbuild |
 | `src/stems.js`, `src/strings.js` | The stem library and every word on screen (edit or translate without code) |
 | `migrations/` | The database schema, grants, row level security policies, and the two functions |
@@ -145,3 +147,7 @@ stems by id.
 - A real school Chromebook, Safari, and Firefox
 - 200% zoom and print preview in a real browser
 - Read aloud on a device that has on-device voices
+
+## License
+
+[MIT](LICENSE).
