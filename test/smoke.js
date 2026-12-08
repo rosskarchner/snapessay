@@ -10,6 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { spawn } = require('child_process');
+const { axe, describe } = require('./axe');
 
 const DIST = path.join(__dirname, '..', 'dist');
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'stemblocks-shots');
@@ -100,6 +101,8 @@ async function main() {
   ok(await p.eval('return document.querySelectorAll("#stacks .stack").length') === 3, 'three paragraph stacks on load');
   ok(await p.eval('return document.querySelectorAll(".cat-btn").length') === 7, "seven categories");
   ok(await p.eval('return localStorage.length') === 0, 'nothing saved before the first change');
+  const a11y = async (where) => { const v = await axe(p); ok(v.length === 0, 'accessibility (axe, WCAG 2.2 AA): ' + where + (v.length ? '\n        ' + describe(v).join('\n        ') : '')); };
+  await a11y('empty essay');
 
   console.log('Build an essay with the keyboard path (Add menu)');
   const addVia = async (catIdx, stemIdx, paraIdx) => {
@@ -127,6 +130,10 @@ async function main() {
   await addVia(3, 1, 1);
   await p.eval('document.querySelectorAll(".cat-btn")[2].click()');
   await p.shot('desktop-built', 1440, 1000);
+  await a11y('essay with blocks');
+  await p.eval('document.querySelectorAll("#stem-list .stem")[0].click()');
+  await a11y('Add menu open');
+  await p.key('Escape', 'Escape');
   await p.eval('document.querySelector(".cat-explain [data-focus$=\':trash\']").click()');
 
   console.log('Stem list scrolls');
@@ -218,10 +225,17 @@ async function main() {
   const reqAfter = requests().filter((u) => !u.startsWith('blob:')).length;
   ok(reqAfter === requests().filter((u) => !u.startsWith('blob:')).length && requests().slice(reqBefore).every((u) => u.startsWith('blob:')), 'Copy and Download add no network requests');
 
+  console.log('Free writing');
+  await p.eval('document.querySelector("[data-para] .hat-free").click()');
+  await a11y('a paragraph in free writing');
+  await p.eval('document.querySelector(".hat-blocks").click()');
+  ok(await p.eval('return !document.querySelector("textarea.free-text")'), 'Back to blocks returns the paragraph to blocks');
+
   console.log('Reset dialog');
   await p.eval('document.getElementById("reset").click()');
   ok(await p.eval('return document.getElementById("reset-dialog").open'), 'Reset opens the dialog');
   ok(await p.eval('return document.activeElement.id') === 'reset-cancel', 'focus starts on Keep writing');
+  await a11y('Reset dialog open');
   await p.key('Escape', 'Escape');
   await sleep(100);
   ok(!(await p.eval('return document.getElementById("reset-dialog").open')), 'Esc closes the dialog');

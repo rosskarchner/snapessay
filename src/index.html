@@ -26,7 +26,7 @@
   <a class="btn ghost nav-back editor-only" id="nav-back" href="#/" hidden><span class="btn-icon" data-icon="up"></span><span id="nav-back-label"></span></a>
   <div class="title-field editor-only">
     <label for="title" class="title-label" data-str="titleLabel"></label>
-    <input id="title" type="text" maxlength="120" autocomplete="off" data-str-placeholder="titlePlaceholder" data-focus="title">
+    <input id="title" type="text" maxlength="120" autocomplete="off" data-str-placeholder="titlePlaceholder" data-str-label="titleAria" data-focus="title">
   </div>
   <div class="topbar-actions editor-only">
     <button type="button" class="btn outline" id="read-aloud" hidden><span class="btn-icon" data-icon="speaker"></span><span id="read-aloud-label" data-str="readAloud"></span></button>
@@ -44,7 +44,8 @@
 
 <main id="screen" class="screen" tabindex="-1" hidden></main>
 
-<div id="editor" class="editor">
+<main id="editor" class="editor">
+<h1 id="editor-heading" class="sr-only"></h1>
 <div class="statusbar">
   <p id="status" class="status"></p>
 </div>
@@ -60,7 +61,7 @@
   </div>
 </div>
 
-<main class="panes">
+<div class="panes">
   <nav id="palette" class="card palette" data-str-label="paletteLabel">
     <div id="categories" class="categories" role="group" data-str-label="categoriesLabel"></div>
     <section id="flyout" class="flyout" aria-labelledby="flyout-title">
@@ -118,10 +119,10 @@
       </div>
     </section>
   </aside>
-</main>
 </div>
-
 <div id="menu" class="menu" role="menu" hidden></div>
+</main>
+
 <div id="drop-line" class="drop-line" hidden></div>
 <div id="live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 <div id="live-check" class="sr-only" aria-live="polite" aria-atomic="true"></div>

@@ -143,7 +143,7 @@ stems by id.
 
 ## Still needs a manual pass before release
 
-- An automated accessibility scan (for example, axe), plus ChromeVox and VoiceOver
+- Screen readers by hand (NVDA, JAWS, VoiceOver, ChromeVox) and a braille display. axe now runs in the tests, and `node scripts/a11y-audit.js [url]` captures the Tab order and announcements; see [docs/accessibility-audit.md](docs/accessibility-audit.md) for findings and the fix list
 - A real school Chromebook, Safari, and Firefox
 - 200% zoom and print preview in a real browser
 - Read aloud on a device that has on-device voices

@@ -158,7 +158,7 @@
   }
 
   function openTry() {
-    editorChrome({ back: cloud.available ? { href: '#/', label: S.appName } : null });
+    editorChrome({ back: cloud.available ? { href: '#/', label: S.backToWelcome } : null });
     state.essay = null;
     show('editor');
     editor.open({ persist: { kind: 'local' } });
@@ -206,7 +206,7 @@
     } else {
       editorChrome({ back: a ? { href: '#/assignment/' + a.id, label: S.backToAssignment } : { href: '#/', label: S.backToHome }, returnable: row.status === 'submitted' });
       show('editor');
-      editor.open({ essay, notice, assignment: a, meta, readOnly: true, persist: { kind: 'none' } });
+      editor.open({ essay, notice, assignment: a, meta, readOnly: true, persist: { kind: 'none' }, heading: S.statusViewing(meta.studentName) });
     }
     document.title = (row.title || S.untitled) + ' · ' + S.appName;
   }
@@ -683,7 +683,7 @@
     } else {
       editorChrome({ back: { href: '#/demo', label: S.demoBack }, returnable: row.status === 'submitted' });
       show('editor');
-      editor.open({ essay, assignment, meta, notice: S.demoTeacherNotice, readOnly: true, persist: { kind: 'none' } });
+      editor.open({ essay, assignment, meta, notice: S.demoTeacherNotice, readOnly: true, persist: { kind: 'none' }, heading: S.statusViewing(s.name) });
     }
     document.title = (row.title || S.untitled) + ' · ' + S.appName;
   }

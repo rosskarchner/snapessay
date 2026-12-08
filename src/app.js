@@ -143,6 +143,11 @@
     return face;
   }
 
+  // The stem's words as they appear on its button (blanks are empty pills).
+  function stemVisibleText(stem) {
+    return stem.segments.map((s) => (s.t === 'text' ? s.text : ' ')).join('').replace(/\s+([,.?!;:"])/g, '$1').replace(/\s+/g, ' ').trim();
+  }
+
   function stemTextWithLabels(stem) {
     return stem.segments.map((s) => (s.t === 'text' ? s.text : '[' + stem.slots[s.key].label + ']')).join('');
   }
@@ -211,12 +216,16 @@
         class: 'stem block-shape cat-' + stem.category,
         'aria-haspopup': 'menu',
         'aria-expanded': 'false',
-        'aria-label': S.addStem(stemTextWithLabels(stem)),
+        // The name matches the visible words (so voice control can say them);
+        // the blanks' names come as the description.
+        'aria-label': S.addStem(stemVisibleText(stem)),
+        'aria-describedby': 'stem-desc-' + stem.id,
         'data-stem': stem.id
       }, [h('span', { class: 'grip', 'aria-hidden': 'true' }, [icon('grip')]), face]);
+      const desc = h('span', { id: 'stem-desc-' + stem.id, hidden: true, text: S.stemBlanks(stem.slotOrder.map((k) => stem.slots[k].label)) });
       btn.addEventListener('click', () => { if (!consumeSuppressedClick()) openMenu(btn, stem.id); });
       btn.addEventListener('pointerdown', (e) => beginPointer(e, { type: 'stem', stemId: stem.id }, btn));
-      list.appendChild(h('li', null, [btn]));
+      list.appendChild(h('li', null, [btn, desc]));
     });
   }
 
@@ -1211,6 +1220,7 @@
       $('notice-text').textContent = opts.notice;
       $('notice').hidden = false;
     }
+    $('editor-heading').textContent = opts.heading || S.editorHeading;
     $('reset').hidden = persist.kind !== 'local';
     document.body.classList.toggle('is-local', persist.kind === 'local');
     if (store) store.reset(essay); else store = SB.createStore(essay);

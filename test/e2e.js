@@ -11,6 +11,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
+const { axe, describe } = require('./axe');
+const a11y = async (page, where) => { const v = await axe(page); ok(v.length === 0, 'accessibility (axe, WCAG 2.2 AA): ' + where + (v.length ? '\n        ' + describe(v).join('\n        ') : '')); };
 
 const BASE = process.env.E2E_URL || 'http://localhost:3003/';
 const PASSWORD = process.env.E2E_PASSWORD;
@@ -143,9 +145,11 @@ async function main() {
     await signUp(t, { name: 'Ms. Rivera', email: teacherEmail, role: 'teacher' });
     await t.until('document.querySelector("a[href=\'#/assignments/new\']")');
     ok(await t.eval('return document.getElementById("account-name").textContent') === 'Ms. Rivera', 'teacher is signed in and sees the new-assignment button');
+    await a11y(t, 'teacher home');
     await t.eval('location.hash = "#/assignments/new"');
     await t.until('document.querySelector("form.form textarea")');
     ok(await t.eval('return document.querySelectorAll("form.form input[type=number]")[0].value') === '250', 'new assignment form suggests 250 words');
+    await a11y(t, 'new assignment form');
     await t.eval(`const i = document.querySelector("form.form input[type=text]"); i.value = "Animal Superpowers"; i.dispatchEvent(new Event("input"))`);
     await t.eval(`document.querySelector("form.form textarea").value = "Explain one animal ability and how it helps the animal survive. Use at least one source."`);
     await t.eval(`const n = document.querySelectorAll("form.form input[type=number]"); n[0].value = "40"; n[1].value = "400"; n[2].value = "3"; n[3].value = "5";`);
@@ -156,6 +160,7 @@ async function main() {
     ok(/^[A-Z2-9]{6}$/.test(code), 'assignment created with join code ' + code);
     const link = await t.eval('return document.querySelector(".share-link input").value');
     ok(link.endsWith('#/join/' + code), 'share link points at the join route');
+    await a11y(t, 'assignment page with join code');
     await t.shot('03-assignment-empty');
 
     // ---------------- Student (separate browser context for a separate session)
@@ -164,13 +169,16 @@ async function main() {
     await s.go(BASE + '#/join/' + code);
     await s.until('document.querySelector("form.form input[name=email]")');
     ok(await s.eval('return document.querySelector("input[name=role][value=student]").checked'), 'join link opens sign-up with Student preselected');
+    await a11y(s, 'sign-up from a join link');
     await signUp(s, { name: 'Jordan', email: studentEmail });
     await s.until('document.querySelector(".flash") && document.querySelector(".flash").textContent.includes("You joined")');
     ok((await s.eval('return document.querySelector(".flash").textContent')).includes('Animal Superpowers'), 'student joined the assignment from the link');
+    await a11y(s, 'student home');
     await s.shot('04-student-home');
     await s.eval('[...document.querySelectorAll(".rows .btn")].find(b => b.textContent === "Start writing").click()');
     await s.until('document.body.classList.contains("view-editor") && !document.getElementById("assignment-card").hidden');
     ok(await s.eval('return document.getElementById("assignment-title").textContent') === 'Animal Superpowers', 'editor shows the assignment card');
+    await a11y(s, 'student editor with assignment card');
     ok(!(await s.eval('return document.getElementById("submit").hidden')), 'Submit button is shown');
     ok(await s.eval('return document.getElementById("reset").hidden'), 'Reset (browser-only) is hidden for account essays');
 
@@ -233,6 +241,7 @@ async function main() {
     await s.until('document.getElementById("submit-dialog").open');
     const issues = await s.eval('return [...document.querySelectorAll("#submit-issues li")].map(l => l.textContent)');
     ok(issues.length === 0, 'submit dialog lists no unmet goals' + (issues.length ? ': ' + issues.join('; ') : ''));
+    await a11y(s, 'submit dialog');
     await s.shot('06-submit-dialog');
     await s.eval('document.getElementById("submit-confirm").click()');
     await s.until('document.getElementById("submit").hidden && document.body.classList.contains("is-readonly")');
@@ -247,10 +256,12 @@ async function main() {
     await t.until('document.querySelector(".roster tbody tr")');
     const row = await t.eval('return document.querySelector(".roster tbody tr").innerText');
     ok(row.includes('Jordan') && row.includes('Submitted') && row.includes('Meets goals'), 'roster: ' + row.replace(/\s+/g, ' '));
+    await a11y(t, 'roster with a submitted essay');
     await t.shot('07-roster');
     await t.eval('document.querySelector(".roster tbody a.btn").click()');
     await t.until('document.body.classList.contains("view-editor") && !document.getElementById("return-essay").hidden');
     ok(await t.eval('return document.body.classList.contains("is-readonly")'), "teacher reads the student's essay read-only");
+    await a11y(t, "teacher reading a student's essay");
     ok((await t.eval('return document.getElementById("status").textContent')).includes("Jordan"), 'status line names the student');
     await t.eval('document.getElementById("return-essay").click()');
     await t.until('document.getElementById("return-dialog").open');
@@ -265,6 +276,7 @@ async function main() {
     await s.go(BASE + '#/');
     await s.until('document.querySelector(".rows .teacher-note")');
     ok((await s.eval('return document.querySelector(".rows").innerText')).includes('Sent back'), 'student home shows "Sent back" and the note');
+    await a11y(s, 'student home with a returned essay');
     await s.go(BASE + essayHash);
     await s.until('document.body.classList.contains("view-editor") && !document.getElementById("teacher-note").hidden');
     ok(!(await s.eval('return document.body.classList.contains("is-readonly")')), 'returned essay is editable again');
