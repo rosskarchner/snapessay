@@ -22,6 +22,7 @@ const DIST = path.join(ROOT, 'dist');
 const MODULES = ['storage.js', 'store.js', 'compose.js', 'app.js', 'demo-class.js', 'views.js']; // concatenated into dist/app.js
 const BACKEND_MODULE = 'backend.js'; // bundled with the SDK into dist/backend.js; the only network code
 const COPY = ['index.html', 'styles.css', 'stems.js', 'strings.js'];
+const STATIC = ['og.png', 'llms.txt', 'robots.txt']; // copied as is; the page never loads them
 const STORAGE_MODULE = 'storage.js';
 const KEY = 'stemblocks:v1';
 const MAX_BYTES = 450 * 1024;
@@ -61,11 +62,20 @@ function stripComments(code, ext) {
   return out;
 }
 
+// Absolute URLs index.html may contain because the browser never fetches them:
+// links the reader clicks, the canonical URL, and Open Graph tags for link previews.
+const HTML_INERT_URLS = [
+  /<a\s[^>]*href="https:\/\/[^"]*"/g,
+  /<link rel="canonical" href="https:\/\/[^"]*">/g,
+  /<meta property="og:[a-z:]+" content="https:\/\/[^"]*">/g
+];
+
 function check(files) {
   const errors = [];
   for (const [name, raw] of Object.entries(files)) {
     const ext = path.extname(name);
-    const code = stripComments(raw, ext);
+    let code = stripComments(raw, ext);
+    if (ext === '.html') for (const re of HTML_INERT_URLS) code = code.replace(re, '');
     for (const [re, label, only] of NETWORK) {
       if (only && !only.includes(ext)) continue;
       if (ext === '.html' && label === 'assigning a URL property') continue;
@@ -140,7 +150,7 @@ function bundleBackend(cfg) {
     legalComments: 'none', write: false,
     define: { __BACKEND_URL__: JSON.stringify(cfg.url), __BACKEND_KEY__: JSON.stringify(cfg.key) }
   });
-  return '/* Stem Blocks backend client: src/backend.js + @aws-amplifygen3/backend-client-js (Apache-2.0). */\n' + r.outputFiles[0].text;
+  return '/* SnapEssay backend client: src/backend.js + @aws-amplifygen3/backend-client-js (Apache-2.0). */\n' + r.outputFiles[0].text;
 }
 
 function build() {
@@ -153,13 +163,14 @@ function build() {
   fs.rmSync(DIST, { recursive: true, force: true });
   fs.mkdirSync(DIST);
   const cfg = backendConfig(process.env);
-  const bundle = '/* Stem Blocks: built from src/' + MODULES.join(', src/') + '. Edit the sources, then run `npm run build`. */\n' +
+  const bundle = '/* SnapEssay: built from src/' + MODULES.join(', src/') + '. Edit the sources, then run `npm run build`. */\n' +
     MODULES.map((m) => `/* ---- ${m} ---- */\n${files[m]}`).join('\n');
   const out = { 'app.js': bundle, 'backend.js': bundleBackend(cfg) };
   for (const f of COPY) if (f !== 'index.html') out[f] = files[f];
   out['index.html'] = withVersions(withConnectSrc(files['index.html'], cfg.origin), out);
+  for (const f of STATIC) out[f] = fs.readFileSync(path.join(SRC, f));
   for (const f of Object.keys(out)) fs.writeFileSync(path.join(DIST, f), out[f]);
-  const sizes = fs.readdirSync(DIST).map((f) => [f, fs.statSync(path.join(DIST, f)).size]);
+  const sizes = fs.readdirSync(DIST).filter((f) => !STATIC.includes(f)).map((f) => [f, fs.statSync(path.join(DIST, f)).size]); // what the page loads
   const total = sizes.reduce((a, [, s]) => a + s, 0);
   sizes.forEach(([f, s]) => console.log(`  ${f.padEnd(12)} ${(s / 1024).toFixed(1).padStart(6)} KB`));
   console.log(`  ${'total'.padEnd(12)} ${(total / 1024).toFixed(1).padStart(6)} KB (limit ${MAX_BYTES / 1024} KB)`);
@@ -168,5 +179,5 @@ function build() {
   console.log(cfg.origin ? 'Backend: ' + cfg.origin + ' (sign-in on; CSP connect-src allows only this origin)' : 'Backend: none (Try-it mode only; CSP connect-src \'none\')');
 }
 
-module.exports = { check, stripComments, backendConfig, withConnectSrc, withVersions };
+module.exports = { HTML_INERT_URLS, check, stripComments, backendConfig, withConnectSrc, withVersions };
 if (require.main === module) build();

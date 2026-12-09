@@ -1,5 +1,5 @@
 /*
-  Stem Blocks: the stem list
+  SnapEssay: the stem list
   ==========================
   Teachers can edit this file in any plain text editor.
 

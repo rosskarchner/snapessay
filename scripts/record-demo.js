@@ -12,7 +12,7 @@ const os = require('os');
 const path = require('path');
 const { spawn, execFileSync } = require('child_process');
 
-const URL_ = process.argv[2] || 'https://wordblocks.karchner.com/#/try';
+const URL_ = process.argv[2] || 'https://snapessay.karchner.com/#/try';
 const OUT = path.resolve(process.argv[3] || 'docs/demo.mp4');
 const CHROME = process.env.CHROME || 'google-chrome';
 const FRAMES = fs.mkdtempSync(path.join(process.env.FRAMES_DIR || os.tmpdir(), 'demo-frames-'));
@@ -167,7 +167,7 @@ async function main() {
   loaded = true;
 
   // 1. Title card
-  await card([['Stem Blocks', 64, 800, 0], ['Sentence stems that snap together into an essay', 32, 500, 8],
+  await card([['SnapEssay', 64, 800, 0], ['Sentence stems that snap together into an essay', 32, 500, 8],
     ['For students in grades 6–8 · try it with no account; teachers can add assignments', 24, 400, 36], [new URL(URL_).host, 22, 600, 28]]);
   await demo('cursorShow(false)');
   await snap(4.5);
@@ -175,7 +175,7 @@ async function main() {
   await demo('cursorShow(true)');
 
   // 2. The blank page
-  await caption('A blank page stops a lot of young writers. Stem Blocks starts them with sentence stems instead.');
+  await caption('A blank page stops a lot of young writers. SnapEssay starts them with sentence stems instead.');
   await snap(4);
 
   // 3. Title
@@ -263,7 +263,7 @@ async function main() {
     ['Every deploy runs the unit tests and a privacy build check that fails on any network call', 26, 500, 10],
     ['Custom domain + certificate set up automatically through Route 53', 26, 500, 10],
     ['Cost to run: free Basic plan + $0.50/month for the hosted zone', 26, 500, 10],
-    [new URL(URL_).host + '  ·  github.com/rosskarchner/wordblocks', 26, 700, 40]]);
+    [new URL(URL_).host + '  ·  github.com/rosskarchner/snapessay', 26, 700, 40]]);
   await snap(7);
 
   chrome.kill();

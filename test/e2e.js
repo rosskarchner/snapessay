@@ -17,7 +17,7 @@ const a11y = async (page, where) => { const v = await axe(page); ok(v.length ===
 const BASE = process.env.E2E_URL || 'http://localhost:3003/';
 const PASSWORD = process.env.E2E_PASSWORD;
 const CHROME = process.env.CHROME || 'google-chrome';
-const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'stemblocks-e2e');
+const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'snapessay-e2e');
 if (!PASSWORD) throw new Error('Set E2E_PASSWORD to a throwaway test password');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let failures = 0;
@@ -116,7 +116,7 @@ async function signUp(p, { name, email, role }) {
 
 async function main() {
   fs.mkdirSync(SHOTS, { recursive: true });
-  const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'stemblocks-e2e-chrome-'));
+  const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'snapessay-e2e-chrome-'));
   const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profileDir}`, '--no-first-run',
     '--no-default-browser-check', '--disable-extensions', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   const wsBrowser = await new Promise((res, rej) => {

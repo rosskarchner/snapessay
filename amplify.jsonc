@@ -16,7 +16,7 @@
   },
   "backend": {
     "auth": {
-      "appName": "Stem Blocks",
+      "appName": "SnapEssay",
       "emailAndPassword": { "enabled": true, "minPasswordLength": 8 }
     }
   }

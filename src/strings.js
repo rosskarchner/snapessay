@@ -1,5 +1,5 @@
 /*
-  Stem Blocks: all words shown on screen or read by screen readers.
+  SnapEssay: all words shown on screen or read by screen readers.
   To translate the app, copy this file, change the words on the right side,
   and keep everything on the left side the same. Words inside ${...} are
   filled in by the app.
@@ -11,8 +11,8 @@ function goalRange(min, max) {
 
 var SB_STRINGS = {
   lang: "en",
-  appName: "Stem Blocks",
-  pageTitle: "Stem Blocks: Essay Builder",
+  appName: "SnapEssay",
+  pageTitle: "SnapEssay: Essay Builder",
 
   // Top bar
   undo: "Undo",

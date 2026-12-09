@@ -263,6 +263,19 @@ test('build check fails on network calls and on storage outside the storage modu
   assert.ok(check({ ...ok, 'storage.js': ok['storage.js'] + '\nsessionStorage.x = 1;' }).length);
 });
 
+test('index.html may hold links and link-preview tags, but nothing the browser would fetch', () => {
+  const { check } = require('../build.js');
+  const real = fs.readFileSync(path.join(SRC, 'index.html'), 'utf8');
+  assert.deepEqual(check({ 'index.html': real }), []);
+  assert.ok(real.includes('og:image') && real.includes('github.com'), 'the real page has the tags this test is about');
+  const page = (s) => check({ 'index.html': real.replace('</body>', s + '</body>') });
+  assert.ok(page('<script src="https://evil.example/x.js"></script>').length);
+  assert.ok(page('<img src="https://evil.example/p.png" alt="">').length);
+  assert.ok(page('<link rel="stylesheet" href="https://evil.example/s.css">').length);
+  assert.ok(page('<link rel="preload" href="https://evil.example/x" as="fetch">').length);
+  assert.ok(page('<iframe src="//evil.example/"></iframe>').length);
+});
+
 // ---------------------------------------------------------------- free writing and requirements
 test('free writing: blocks become editable text, undo brings the blocks back', () => {
   const e = essay('Octopuses', [[['intro-didyouknow', { 'interesting fact': 'octopuses have three hearts' }]], [['ev-according', { 'your evidence': 'they have blue blood' }]], []]);

@@ -1,14 +1,14 @@
-# Stem Blocks: sentence-stem essays for middle school, with the database doing the gatekeeping
+# SnapEssay: sentence-stem essays for middle school, with the database doing the gatekeeping
 
 *Built for the AWS Amplify your Ideas Competition. Category: **#social-good** (education).*
 
-- **Live app:** https://wordblocks.karchner.com (no account needed: click **See a sample class**, or **Try it without an account**)
-- **Code:** https://github.com/rosskarchner/wordblocks (MIT license)
+- **Live app:** https://snapessay.karchner.com (no account needed: click **See a sample class**, or **Try it without an account**)
+- **Code:** https://github.com/rosskarchner/snapessay (MIT license)
 - **Demo video:** VIDEO_URL_HERE
 
 ## Overview
 
-Stem Blocks is an essay builder for students in grades 6 to 8. On the left is a palette of sentence stems: "According to {source}, {evidence}." "Some people argue that {opposing view}." "This matters because {reason}." Students drag those stems into an introduction, body paragraphs and a conclusion, then fill in the blanks. They can also tap or use the keyboard to place them. A live preview turns the blocks into a real essay: it fixes capitalization and punctuation, counts words, and ticks off a checklist (claim, evidence, explanation, conclusion).
+SnapEssay is an essay builder for students in grades 6 to 8. On the left is a palette of sentence stems: "According to {source}, {evidence}." "Some people argue that {opposing view}." "This matters because {reason}." Students drag those stems into an introduction, body paragraphs and a conclusion, then fill in the blanks. They can also tap or use the keyboard to place them. A live preview turns the blocks into a real essay: it fixes capitalization and punctuation, counts words, and ticks off a checklist (claim, evidence, explanation, conclusion).
 
 Teachers create an assignment with a word goal and a paragraph goal and share a six-letter code. Students join with the code, and the goals appear in their editor and are checked off as they write. When a student submits, the essay locks. The teacher sees the whole class on a roster (status, word count, paragraph count, whether the essay meets the goals), reads each essay, and can send it back with a note.
 
@@ -18,7 +18,7 @@ Anyone can also try it without an account. That mode keeps the essay in the brow
 
 ## Why it matters
 
-Sentence stems are one of the most common supports teachers use for students who stall in front of a blank page, especially multilingual learners and students with IEPs. Usually they're photocopied handouts that don't connect to the writing. Stem Blocks makes them something students build with, and then lets them take the training wheels off one paragraph at a time.
+Sentence stems are one of the most common supports teachers use for students who stall in front of a blank page, especially multilingual learners and students with IEPs. Usually they're photocopied handouts that don't connect to the writing. SnapEssay makes them something students build with, and then lets them take the training wheels off one paragraph at a time.
 
 I didn't want to guess at what middle schoolers actually write, so I had my coding agent analyze the PERSUADE 2.0 corpus: 11,001 argumentative essays by students in grades 6–8. It found that the median essay is about 300 words in 4 or 5 paragraphs. It also found that the moves that separate stronger essays (naming a counterargument, explaining cause and effect, comparing two sides) were missing from my stem library. That analysis added an "Other Side" category, 30 new stems, and the default goals a teacher sees when creating an assignment.
 

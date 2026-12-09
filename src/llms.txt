@@ -1,0 +1,33 @@
+# SnapEssay
+
+> A free essay builder for middle school. Students snap sentence-starter blocks
+> ("According to ___, ___.") into paragraphs, fill in the blanks, and watch a real
+> essay appear. When they're ready, any paragraph turns into free writing in their
+> own words. Teachers create assignments with word and paragraph goals and see each
+> student's essay as it's written. Built on AWS Amplify Gen 3.
+
+The app is a single page that needs JavaScript. Its screens use hash routes:
+
+- [Sample class](https://snapessay.karchner.com/#/demo): a made-up class of six students with essays in different states. Read them as the teacher, send one back, then open it as the student. No account needed, and nothing is saved.
+- [Try it](https://snapessay.karchner.com/#/try): the editor with no account. The essay is saved only in the browser.
+- [Sign up](https://snapessay.karchner.com/#/signup): teacher and student accounts.
+
+## How it works
+
+- Students write with blocks: 76 sentence stems in seven categories (hook and introduction, main idea, evidence, explanation, transitions, the other side, conclusion). A checklist and a coach tip update as they write.
+- Free writing: any paragraph's blocks turn into editable text. "Back to blocks" restores the blocks exactly as they were. The introduction and conclusion can't be removed.
+- Teachers set a word range, a paragraph range, a due date and whether free writing is allowed. Students join with a six-letter code. The roster shows each student's status, word count, paragraph count and whether they meet the goals. Teachers can send an essay back with a note.
+- Accessibility: keyboard and screen-reader support, checked with axe-core (WCAG 2.2 AA) in the tests.
+- Privacy: no analytics, no third-party requests. Try it never sends the essay anywhere.
+
+## Built with
+
+- AWS Amplify Gen 3: hosting, Postgres with row-level security, a Data API, and email and password sign-in.
+- Plain JavaScript, HTML and CSS, with no framework. The build fails if any file but the backend client makes a network call.
+
+## Source and docs
+
+- [Source code (MIT license)](https://github.com/rosskarchner/snapessay)
+- [README](https://github.com/rosskarchner/snapessay/blob/main/README.md)
+- [Accessibility audit](https://github.com/rosskarchner/snapessay/blob/main/docs/accessibility-audit.md)
+- [Stem library review against middle school essays](https://github.com/rosskarchner/snapessay/blob/main/docs/corpus-review.md)

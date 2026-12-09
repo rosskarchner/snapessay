@@ -13,7 +13,7 @@ const { spawn } = require('child_process');
 const { axe, describe } = require('./axe');
 
 const DIST = path.join(__dirname, '..', 'dist');
-const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'stemblocks-shots');
+const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'snapessay-shots');
 const CHROME = process.env.CHROME || 'google-chrome';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -78,7 +78,7 @@ async function main() {
   fs.mkdirSync(SHOTS, { recursive: true });
   const srv = await serve();
   const base = `http://127.0.0.1:${srv.address().port}/`;
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'stemblocks-chrome-'));
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'snapessay-chrome-'));
   const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--window-size=1440,1000', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   const wsBrowser = await new Promise((res, rej) => {
     let buf = '';

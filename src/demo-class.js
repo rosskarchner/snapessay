@@ -112,7 +112,7 @@
       title: 'More Sleep, Better Grades',
       paragraphs: [
         { kind: 'intro', blocks: [
-          ['intro-number', 'Most', 'middle school students', 'do not get enough sleep on school nights'],
+          ['intro-number', 'Most', 'the students in my class', 'say they do not get enough sleep on school nights'],
           ['intro-explain', 'why starting school at 9:00 would help students do better']
         ] },
         { kind: 'body', blocks: [

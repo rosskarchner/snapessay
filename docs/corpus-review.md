@@ -14,7 +14,7 @@
   - Regular expressions measured how often each existing stem's fixed wording, and each candidate "move", appears anywhere in an essay.
   - Paragraphs are non-empty lines.
   - The raw corpus stays in scratch space and is not copied into this repo.
-- **Caveat:** these are argumentative essays written on demand. Stem Blocks targets informational essays. That means the corpus shows what students do naturally in argument, which is the gap teacher-made argumentative assignments will expose. It does not show what an informational essay should contain.
+- **Caveat:** these are argumentative essays written on demand. SnapEssay targets informational essays. That means the corpus shows what students do naturally in argument, which is the gap teacher-made argumentative assignments will expose. It does not show what an informational essay should contain.
 
 ## Findings
 

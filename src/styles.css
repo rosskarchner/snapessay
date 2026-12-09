@@ -1,4 +1,4 @@
-/* Stem Blocks: styles. System fonts only; nothing loads from the network. */
+/* SnapEssay: styles. System fonts only; nothing loads from the network. */
 :root {
   --bg: #eef3fb;
   --card: #ffffff;
@@ -395,6 +395,9 @@ mark.blank { background: var(--blank); color: var(--ink); padding: 1px 4px; bord
 /* ---------- Views around the editor */
 body.view-loading .editor-only, body.view-screen .editor-only { display: none !important; }
 body.view-loading #editor { visibility: hidden; }
+/* Without JavaScript only the static intro shows; with it, the app takes over. */
+.no-js #editor { display: none; }
+html:not(.no-js) body.view-loading #screen { display: none; }
 .nav-back .icon { transform: rotate(-90deg); }
 .account { display: flex; align-items: center; gap: 8px; margin-left: auto; font-weight: 700; }
 body.view-editor .account { margin-left: 0; }

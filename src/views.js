@@ -736,6 +736,7 @@
 
   // ------------------------------------------------------------------ boot
   async function boot() {
+    document.documentElement.classList.remove('no-js');
     editor.applyStrings();
     $('sign-out').addEventListener('click', signOut);
     $('submit').addEventListener('click', openSubmit);

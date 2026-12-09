@@ -22,7 +22,7 @@ const { axe } = require('../test/axe');
 
 const CHROME = process.env.CHROME || 'google-chrome';
 const DIST = path.join(__dirname, '..', 'dist');
-const OUT = process.argv[3] || path.join(os.tmpdir(), 'stemblocks-a11y.json');
+const OUT = process.argv[3] || path.join(os.tmpdir(), 'snapessay-a11y.json');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function serve() {
@@ -145,7 +145,7 @@ async function main() {
   let srv = null;
   let base = process.argv[2];
   if (!base) { srv = await serve(); base = `http://127.0.0.1:${srv.address().port}/`; }
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'stemblocks-a11y-'));
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'snapessay-a11y-'));
   const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profile, '--window-size=1280,900', '--no-first-run', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   const wsUrl = await new Promise((res, rej) => {
     chrome.stderr.on('data', (d) => { const m = /ws:\/\/\S+/.exec(String(d)); if (m) res(m[0]); });

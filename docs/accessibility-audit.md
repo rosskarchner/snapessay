@@ -27,7 +27,7 @@ testing with blind students or a screen reader by hand.
 | "Add paragraph here" and "Back to blocks" had names that didn't start with their visible text | Their names now start with the visible text |
 | The editor had no `<h1>`, and the status line sat outside any landmark | The editor is now the `main` landmark with a heading ("Your essay", or "Reading Maya's essay" for a teacher) |
 | The essay title field was announced as "ESSAY" | Now "Essay title" |
-| Two links in a row were both named "Stem Blocks" in Try it | The back link is now "Home" |
+| Two links in a row were both named "SnapEssay" in Try it | The back link is now "Home" |
 | The roster's last column had an empty header | Now "Goals" |
 
 ## What the scripted pass found that axe can't

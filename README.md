@@ -1,6 +1,6 @@
-# Stem Blocks (WordBlocks)
+# SnapEssay
 
-**Live app: https://wordblocks.karchner.com**, built on AWS Amplify Gen 3.
+**Live app: https://snapessay.karchner.com**, built on AWS Amplify Gen 3.
 
 Students snap sentence-stem blocks ("According to ___, ___.") into an essay,
 then turn any paragraph into their own words when they're ready. Teachers create
@@ -17,7 +17,7 @@ Category: **#social-good** (education). Contest materials:
 
 Sentence stems are one of the most common supports teachers give middle
 schoolers, multilingual learners, and students with IEPs who freeze in front of
-a blank page. Usually they're photocopied handouts. Stem Blocks makes them
+a blank page. Usually they're photocopied handouts. SnapEssay makes them
 something students can build with: drag a stem into a paragraph, fill in the
 blanks, and watch a real essay appear in the preview, with a checklist (hook,
 main idea, evidence with a source, explanation, conclusion) and a coach tip for
@@ -78,7 +78,9 @@ browser ── static site (dist/: 6 files) ────────────
   `AMPLIFY_BACKEND_URL`. There are no analytics, ads, third-party scripts, or
   fonts.
 - **TLS and DNS are managed.** Amplify issues and renews the certificate for
-  `wordblocks.karchner.com` and created its Route 53 records itself.
+  `snapessay.karchner.com` and created its Route 53 records itself. The app's
+  first name was Stem Blocks: `wordblocks.karchner.com` redirects here (301), and
+  GitHub redirects the old repository URL. The Amplify app is still named `wordblocks`.
 
 **Cost to run:** the app fits Amplify Gen 3's free Basic plan (static hosting
 plus one backend). Each visit loads about 150 KB compressed. On the free plan the
